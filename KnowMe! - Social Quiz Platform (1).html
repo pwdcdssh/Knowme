@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KnowMe! — How well do you REALLY know me?</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Nunito for playful Duolingo/Kahoot energy -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- QRious for real client-side QR Code Canvas generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  
+  <!-- Canvas Confetti for high-score celebrations -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Nunito"', 'sans-serif'],
+          },
+          boxShadow: {
+            'tactile': '0 4px 0 0 rgba(0, 0, 0, 0.15)',
+            'tactile-lg': '0 6px 0 0 rgba(0, 0, 0, 0.18)',
+            'tactile-primary': '0 4px 0 0 #4f46e5',
+            'tactile-emerald': '0 4px 0 0 #059669',
+            'tactile-rose': '0 4px 0 0 #e11d48',
+            'tactile-amber': '0 4px 0 0 #d97706',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Nunito', sans-serif;
+    }
+    /* Tactile Duolingo-style press effect */
+    .btn-tactile {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.15) !important;
+    }
+    /* Smooth view transitions */
+    .fade-in {
+      animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.6); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Global Modal Container -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-content" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in relative my-8">
+      <!-- Dynamic Modal Inner HTML -->
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <button onclick="navigate('landing')" class="flex items-center gap-2.5 group focus:outline-none">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white font-display font-black text-xl shadow-tactile group-hover:scale-105 transition-transform">
+          K!
+        </div>
+        <div class="text-left">
+          <span class="font-display font-black text-xl tracking-tight bg-gradient-to-r from-indigo-600 to-pink-500 bg-clip-text text-transparent">KnowMe!</span>
+          <span class="hidden sm:block text-[10px] font-bold uppercase tracking-wider text-slate-400 -mt-1">Social Quiz Game</span>
+        </div>
+      </button>
+
+      <!-- Desktop & Mobile Nav Actions -->
+      <nav class="flex items-center gap-1.5 sm:gap-2.5">
+        <button onclick="navigate('landing')" id="nav-explore" class="px-3 py-2 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          Explore
+        </button>
+
+        <button onclick="navigate('dashboard')" id="nav-dashboard" class="px-3 py-2 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
+          <span>My Quizzes</span>
+          <span id="nav-quiz-count" class="px-1.5 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-extrabold">0</span>
+        </button>
+
+        <button onclick="startNewQuiz()" class="btn-tactile px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-extrabold shadow-tactile-primary flex items-center gap-1.5">
+          <span>+ Create</span>
+          <span class="hidden md:inline">Quiz</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <!-- Profile / Auth Pill -->
+        <button onclick="navigate('profile')" id="nav-profile-btn" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors">
+          <span id="nav-avatar" class="w-7 h-7 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 flex items-center justify-center text-base">😎</span>
+          <span id="nav-username" class="hidden sm:inline text-xs font-extrabold max-w-[90px] truncate">Creator</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main SPA View Container -->
+  <main id="app-root" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+    <!-- Dynamically rendered views go here -->
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 mt-12">
+    <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-black text-base text-slate-800 dark:text-slate-200">KnowMe!</span>
+        <span>• How well do you REALLY know me?</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-5 font-semibold">
+        <button onclick="navigate('landing')" class="hover:text-indigo-600 dark:hover:text-indigo-400">Home</button>
+        <button onclick="navigate('dashboard')" class="hover:text-indigo-600 dark:hover:text-indigo-400">Creator Hub</button>
+        <button onclick="showLegalModal('privacy')" class="hover:text-indigo-600 dark:hover:text-indigo-400">Privacy Policy</button>
+        <button onclick="showLegalModal('terms')" class="hover:text-indigo-600 dark:hover:text-indigo-400">Terms of Use</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Firebase SDK + Complete Application Engine -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CATEGORIES, QUESTION BANKS & SEED DEMO QUIZZES
+    // =========================================================================
+    const CATEGORIES = {
+      family: {
+        id: 'family',
+        name: 'Family',
+        emoji: '❤️',
+        tagline: 'For parents, siblings, cousins & relatives',
+        gradient: 'from-orange-500 via-amber-500 to-pink-500',
+        softBg: 'bg-orange-50 dark:bg-orange-950/30',
+        border: 'border-orange-200 dark:border-orange-800/60',
+        textAccent: 'text-orange-600 dark:text-orange-400',
+        badgeBg: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300',
+        samples: [
+          'What is my favourite home-cooked food?',
+          'What annoys me the most at home?',
+          'What is my biggest childhood memory?',
+          'What is my favourite festival or holiday?',
+          'What is my biggest irrational fear?'
+        ]
+      },
+      couple: {
+        id: 'couple',
+        name: 'Partner / Couple',
+        emoji: '💑',
+        tagline: 'For girlfriends, boyfriends, spouses & crushes',
+        gradient: 'from-pink-500 via-rose-500 to-purple-600',
+        softBg: 'bg-pink-50 dark:bg-pink-950/30',
+        border: 'border-pink-200 dark:border-pink-800/60',
+        textAccent: 'text-pink-600 dark:text-pink-400',
+        badgeBg: 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300',
+        samples: [
+          'What was my true first impression of you?',
+          'What is my dream romantic holiday destination?',
+          'What is my absolute favourite thing about you?',
+          'What tiny habit secretly makes me grumpy?',
+          'What is my ideal zero-budget date night?'
+        ]
+      },
+      friends: {
+        id: 'friends',
+        name: 'Friends',
+        emoji: '👫',
+        tagline: 'For besties, squad members & college mates',
+        gradient: 'from-blue-600 via-indigo-600 to-violet-600',
+        softBg: 'bg-indigo-50 dark:bg-indigo-950/30',
+        border: 'border-indigo-200 dark:border-indigo-800/60',
+        textAccent: 'text-indigo-600 dark:text-indigo-400',
+        badgeBg: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
+        samples: [
+          'What is my go-to comfort movie or show?',
+          'What is my biggest chaotic weakness?',
+          'What catchphrase do I say way too often?',
+          'What would I do first if I won $10 Million?',
+          'What is my dream career in an alternate universe?'
+        ]
+      },
+      strangers: {
+        id: 'strangers',
+        name: 'Strangers',
+        emoji: '🌍',
+        tagline: 'For followers, new acquaintances & vibe checks',
+        gradient: 'from-emerald-500 via-teal-500 to-cyan-500',
+        softBg: 'bg-emerald-50 dark:bg-emerald-950/30',
+        border: 'border-emerald-200 dark:border-emerald-800/60',
+        textAccent: 'text-emerald-600 dark:text-emerald-400',
+        badgeBg: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
+        samples: [
+          'Am I a secret introvert or full extrovert?',
+          'Which country is #1 on my travel bucket list?',
+          'What type of music is always in my headphones?',
+          'Would I rather have unlimited money or endless free time?',
+          'What is my instant first-impression vibe?'
+        ]
+      }
+    };
+
+    // Curated Random Question Bank per Category (creator must still select their true answer!)
+    const RANDOM_QUESTION_BANK = {
+      family: [
+        { text: 'What is my all-time favourite comfort food?', options: ['Homemade Biryani / Curry', 'Cheesy Pizza', 'Burgers & Fries', 'Pasta & Garlic Bread'] },
+        { text: 'What household chore do I secretly hate the most?', options: ['Washing the dishes', 'Folding laundry', 'Vacuuming / Sweeping', 'Taking out the trash'] },
+        { text: 'What was my favourite subject or activity growing up?', options: ['Art & Drawing', 'Sports & Outdoor Games', 'Science & Gadgets', 'Reading & Storytelling'] },
+        { text: 'What is my biggest irrational fear?', options: ['Spiders & Insects', 'Heights & Rollercoasters', 'Speaking in front of crowds', 'Being alone in the dark'] },
+        { text: 'How do I usually act first thing in the morning?', options: ['Don’t talk to me before coffee/tea', 'Wide awake & super chatty', 'Hits snooze 5 times minimum', 'Quietly scrolling on phone'] },
+        { text: 'What is my favourite festival or family celebration?', options: ['Diwali / Festival of Lights', 'New Year’s Eve', 'My Birthday of course!', 'Summer Family Reunions'] },
+        { text: 'If I got stuck on a deserted island, what would I miss first?', options: ['My comfy bed & AC', 'Spicy home food', 'My phone & Wi-Fi', 'Long hot showers'] },
+        { text: 'What is my hidden talent at family gatherings?', options: ['Making everyone laugh', 'Winning board/card games', 'Cooking or making snacks', 'Taking great photos'] }
+      ],
+      couple: [
+        { text: 'What was my actual first thought when we met?', options: ['"Whoa, they are super attractive!"', '"They seem really sweet and genuine"', '"I hope I don’t say anything awkward"', '"We are going to be trouble together"'] },
+        { text: 'What is my dream romantic getaway?', options: ['Cozy cabin in snowy mountains', 'Overwater villa in the Maldives', 'Street food & lights in Tokyo', 'Historic sunset walk in Paris/Italy'] },
+        { text: 'What is my primary love language?', options: ['Quality Time together', 'Words of Affirmation', 'Physical Touch & Hugs', 'Thoughtful Little Surprises'] },
+        { text: 'What is my favourite thing about you?', options: ['Your sense of humor', 'Your kindness & patience', 'Your smile and eyes', 'How safe I feel with you'] },
+        { text: 'What is our ideal zero-stress date night?', options: ['Takeout + movie marathon in pajamas', 'Late-night drive with loud music', 'Cooking dinner together from scratch', 'Stargazing or beach walk'] },
+        { text: 'When I am upset or stressed, what do I need most?', options: ['A long silent hug', 'Someone to just listen without fixing', 'Distraction with food & jokes', '15 minutes of space first'] },
+        { text: 'Who usually takes longer to get ready before going out?', options: ['Definitely me!', '100% you!', 'We are equally slow', 'We are both surprisingly fast'] },
+        { text: 'What tiny gesture makes my whole day better?', options: ['Random "thinking of you" text', 'Bringing my favourite snack', 'Complimenting my outfit', 'Planning a surprise without asking'] }
+      ],
+      friends: [
+        { text: 'What is my absolute go-to comfort movie or series?', options: ['The Office / Friends', 'Marvel / Sci-Fi Action', 'Anime / Fantasy Epics', 'True Crime / Thrillers'] },
+        { text: 'What is my biggest chaotic weakness?', options: ['Online shopping at 2 AM', 'Saying "I’m 5 mins away" when still in bed', 'Overthinking tiny texts', 'Spending too much on iced coffee/food'] },
+        { text: 'In our friend group, what is my official role?', options: ['The Therapist / Advice Giver', 'The Chaotic Meme Dealer', 'The Mom/Dad Planner', 'The Ghost who replies 3 days later'] },
+        { text: 'What would I do first if I won $10 Million tomorrow?', options: ['Book a first-class world trip', 'Buy my dream house & car', 'Invest & retire quietly', 'Throw a legendary party for the squad'] },
+        { text: 'What is my toxic gaming or board-game trait?', options: ['Ultra competitive sore loser', 'Forming secret alliances', 'Laughing so hard I sabotage myself', 'Reading every rule twice'] },
+        { text: 'What is my go-to karaoke or car-ride song vibe?', options: ['2000s Throwback Pop Anthems', 'Hip-Hop / Rap Bangers', 'Emotional Indie Ballads', 'EDM / Party Remixes'] },
+        { text: 'What is my dream job in an alternate universe?', options: ['Travel Vlogger / Food Critic', 'Video Game Designer', 'Detective / Secret Agent', 'Cafe or Bookstore Owner'] },
+        { text: 'How do I react when plans get cancelled last minute?', options: ['Secretly relieved & puts on pajamas', 'Disappointed—I already got ready!', 'Immediately makes backup plans', 'Does not even notice until tomorrow'] }
+      ],
+      strangers: [
+        { text: 'Based on my vibe, am I an introvert or extrovert?', options: ['100% Introvert (Social battery dies fast)', 'Loud & proud Extrovert', 'Ambivert (Depends on my mood)', 'Introvert who acts extroverted'] },
+        { text: 'Which destination is #1 on my travel bucket list?', options: ['Japan (Tokyo & Kyoto)', 'Switzerland & the Alps', 'Iceland & Northern Lights', 'New York City'] },
+        { text: 'What type of music is playing in my headphones right now?', options: ['Chill Lo-Fi / Indie', 'Pop & Top Hits', 'Hip-Hop / R&B', 'Rock / Alternative'] },
+        { text: 'If you had to guess my favourite time of day, what is it?', options: ['Golden Hour Sunset', 'Late Night (1 AM - 3 AM)', 'Early Sunrise Morning', 'Lazy Sunday Afternoon'] },
+        { text: 'Would I rather have unlimited money or endless free time?', options: ['Unlimited Money (Buy freedom!)', 'Endless Free Time (Life is short!)', '50/50 split if allowed', 'Superpowers instead of both'] },
+        { text: 'What is my go-to beverage order?', options: ['Iced Coffee / Cold Brew', 'Masala Chai / Hot Tea', 'Matcha or Smoothie', 'Just Ice Cold Water'] },
+        { text: 'Dogs, cats, or exotic pets—which team am I on?', options: ['Team Dogs all the way 🐶', 'Team Cats forever 🐱', 'Both equally! 🐾', 'Low-maintenance plants only 🌵'] },
+        { text: 'What motivates me more in life?', options: ['Freedom & Adventure', 'Success & Recognition', 'Peace & Close Relationships', 'Curiosity & Learning New Things'] }
+      ]
+    };
+
+    // Category Starter Templates (Zero hardcoded creator names — viewer supplies their own name)
+    const CATEGORY_TEMPLATES = {
+      family: {
+        category: 'family',
+        titleSuffix: "'s Family Quiz",
+        description: 'Parents, siblings, cousins — who actually remembers my favourite things & habits?',
+        welcomeMessage: 'Let’s settle once and for all who knows me best in this family!',
+        questions: [
+          { id: 'tpl-f1', source: 'random', text: 'What is my all-time favourite comfort food?', options: ['Homemade Biryani / Curry', 'Cheesy Pizza', 'Burgers & Fries', 'Pasta & Garlic Bread'], correctIndex: null },
+          { id: 'tpl-f2', source: 'random', text: 'What household chore do I secretly hate the most?', options: ['Washing the dishes', 'Folding laundry', 'Vacuuming / Sweeping', 'Taking out the trash'], correctIndex: null },
+          { id: 'tpl-f3', source: 'random', text: 'What is my biggest irrational fear?', options: ['Spiders & Insects', 'Heights & Rollercoasters', 'Speaking in front of crowds', 'Being alone in the dark'], correctIndex: null },
+          { id: 'tpl-f4', source: 'random', text: 'How do I usually act first thing in the morning?', options: ['Don’t talk to me before coffee/tea', 'Wide awake & super chatty', 'Hits snooze 5 times minimum', 'Quietly scrolling on phone'], correctIndex: null },
+          { id: 'tpl-f5', source: 'random', text: 'If I got stuck on a deserted island, what would I miss first?', options: ['My comfy bed & AC', 'Spicy home food', 'My phone & Wi-Fi', 'Long hot showers'], correctIndex: null }
+        ]
+      },
+      couple: {
+        category: 'couple',
+        titleSuffix: "'s Couple Vibe Check",
+        description: 'A sweet & fun relationship quiz! Let’s see if you truly notice the little details.',
+        welcomeMessage: 'Warning: Scoring under 60% means you owe me ice cream tonight! 🍦',
+        questions: [
+          { id: 'tpl-c1', source: 'random', text: 'What was my actual first thought when we met?', options: ['"Whoa, they are super attractive!"', '"They seem really sweet and genuine"', '"I hope I don’t say anything awkward"', '"We are going to be trouble together"'], correctIndex: null },
+          { id: 'tpl-c2', source: 'random', text: 'What is my dream romantic getaway?', options: ['Cozy cabin in snowy mountains', 'Overwater villa in the Maldives', 'Street food & lights in Tokyo', 'Historic sunset walk in Paris/Italy'], correctIndex: null },
+          { id: 'tpl-c3', source: 'random', text: 'What is my primary love language?', options: ['Quality Time together', 'Words of Affirmation', 'Physical Touch & Hugs', 'Thoughtful Little Surprises'], correctIndex: null },
+          { id: 'tpl-c4', source: 'random', text: 'What is our ideal zero-stress date night?', options: ['Takeout + movie marathon in pajamas', 'Late-night drive with loud music', 'Cooking dinner together from scratch', 'Stargazing or beach walk'], correctIndex: null },
+          { id: 'tpl-c5', source: 'random', text: 'What tiny gesture makes my whole day better?', options: ['Random "thinking of you" text', 'Bringing my favourite snack', 'Complimenting my outfit', 'Planning a surprise without asking'], correctIndex: null }
+        ]
+      },
+      friends: {
+        category: 'friends',
+        titleSuffix: "'s Bestie Quiz",
+        description: 'Think you know my comfort movies, chaotic habits, and dream plans? Prove it!',
+        welcomeMessage: 'No cheating! Answer with your gut instinct and see if you earn Bestie Material status.',
+        questions: [
+          { id: 'tpl-fr1', source: 'random', text: 'What is my absolute go-to comfort movie or series?', options: ['The Office / Friends', 'Marvel / Sci-Fi Action', 'Anime / Fantasy Epics', 'True Crime / Thrillers'], correctIndex: null },
+          { id: 'tpl-fr2', source: 'random', text: 'What is my biggest chaotic weakness?', options: ['Online shopping at 2 AM', 'Saying "I’m 5 mins away" when still in bed', 'Overthinking tiny texts', 'Spending too much on iced coffee/food'], correctIndex: null },
+          { id: 'tpl-fr3', source: 'random', text: 'In our friend group, what is my official role?', options: ['The Therapist / Advice Giver', 'The Chaotic Meme Dealer', 'The Mom/Dad Planner', 'The Ghost who replies 3 days later'], correctIndex: null },
+          { id: 'tpl-fr4', source: 'random', text: 'What would I do first if I won $10 Million tomorrow?', options: ['Book a first-class world trip', 'Buy my dream house & car', 'Invest & retire quietly', 'Throw a legendary party for the squad'], correctIndex: null },
+          { id: 'tpl-fr5', source: 'random', text: 'What is my dream job in an alternate universe?', options: ['Travel Vlogger / Food Critic', 'Video Game Designer', 'Detective / Secret Agent', 'Cafe or Bookstore Owner'], correctIndex: null }
+        ]
+      },
+      strangers: {
+        category: 'strangers',
+        titleSuffix: "'s Vibe Check Quiz",
+        description: 'Even if we just met or you follow me online — test your intuition on my personality!',
+        welcomeMessage: 'Trust your first impression! How accurately can you guess my vibe?',
+        questions: [
+          { id: 'tpl-s1', source: 'random', text: 'Based on my vibe, am I an introvert or extrovert?', options: ['100% Introvert (Social battery dies fast)', 'Loud & proud Extrovert', 'Ambivert (Depends on my mood)', 'Introvert who acts extroverted'], correctIndex: null },
+          { id: 'tpl-s2', source: 'random', text: 'Which destination is #1 on my travel bucket list?', options: ['Japan (Tokyo & Kyoto)', 'Switzerland & the Alps', 'Iceland & Northern Lights', 'New York City'], correctIndex: null },
+          { id: 'tpl-s3', source: 'random', text: 'What type of music is playing in my headphones right now?', options: ['Chill Lo-Fi / Indie', 'Pop & Top Hits', 'Hip-Hop / R&B', 'Rock / Alternative'], correctIndex: null },
+          { id: 'tpl-s4', source: 'random', text: 'Would I rather have unlimited money or endless free time?', options: ['Unlimited Money (Buy freedom!)', 'Endless Free Time (Life is short!)', '50/50 split if allowed', 'Superpowers instead of both'], correctIndex: null },
+          { id: 'tpl-s5', source: 'random', text: 'Dogs, cats, or plants — which team am I on?', options: ['Team Dogs all the way 🐶', 'Team Cats forever 🐱', 'Both equally! 🐾', 'Low-maintenance plants only 🌵'], correctIndex: null }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & FIREBASE CLOUD PERSISTENCE
+    // =========================================================================
+    const state = {
+      currentView: 'landing', // 'landing' | 'profile' | 'dashboard' | 'builder' | 'play' | 'results' | 'leaderboard' | 'analytics'
+      user: {
+        uid: 'guest-' + Math.random().toString(36).slice(2, 9),
+        name: '',
+        username: '',
+        email: '',
+        avatar: '😎',
+        bio: '',
+        isSignedIn: false
+      },
+      quizzes: [],
+      attempts: [],
+      // Builder State
+      builder: null,
+      builderTab: 'custom', // 'custom' | 'random' | 'ai' | 'settings'
+      randomCandidates: [],
+      aiCandidates: [],
+      aiLoading: false,
+      // Play State
+      activeQuizId: null,
+      playSession: null, // { quiz, step: 'intro'|'questions', nickname, relationship, currentIdx, selectedAnswers: {}, startTime, timeLeft }
+      // Results & Leaderboard State
+      lastAttempt: null,
+      leaderboardQuizId: null,
+      analyticsQuizId: null,
+      // Cloud sync refs
+      db: null,
+      auth: null,
+      appId: 'knowme-social-quiz',
+      cloudReady: false
+    };
+
+    // Restore any locally cached quizzes/profile so guest creators keep their work
+    function loadLocalCache() {
+      try {
+        const savedUser = localStorage.getItem('knowme_user');
+        if (savedUser) {
+          state.user = { ...state.user, ...JSON.parse(savedUser) };
+        }
+        const savedQuizzes = localStorage.getItem('knowme_quizzes');
+        if (savedQuizzes) {
+          const parsed = JSON.parse(savedQuizzes);
+          if (Array.isArray(parsed)) state.quizzes = parsed;
+        }
+        const savedAttempts = localStorage.getItem('knowme_attempts');
+        if (savedAttempts) {
+          const parsed = JSON.parse(savedAttempts);
+          if (Array.isArray(parsed)) state.attempts = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem('knowme_user', JSON.stringify(state.user));
+        localStorage.setItem('knowme_quizzes', JSON.stringify(state.quizzes));
+        localStorage.setItem('knowme_attempts', JSON.stringify(state.attempts));
+      } catch (e) {}
+    }
+
+    // Self-contained URL-hash payload encoder/decoder so shared links ALWAYS work across devices
+    function encodeQuizPayload(quiz) {
+      try {
+        const compact = {
+          i: quiz.id,
+          n: quiz.creatorName,
+          a: quiz.creatorAvatar || '😎',
+          t: quiz.title,
+          c: quiz.category,
+          d: quiz.description || '',
+          w: quiz.welcomeMessage || '',
+          r: quiz.allowRetries !== false ? 1 : 0,
+          l: quiz.publicLeaderboard !== false ? 1 : 0,
+          tm: quiz.timerSeconds || 0,
+          rq: quiz.randomizeQuestions ? 1 : 0,
+          ro: quiz.randomizeOptions ? 1 : 0,
+          q: quiz.questions.map(item => ({
+            t: item.text,
+            o: item.options,
+            c: item.correctIndex
+          }))
+        };
+        const json = JSON.stringify(compact);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        bytes.forEach(b => bin += String.fromCharCode(b));
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function decodeQuizPayload(encoded) {
+      try {
+        let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const json = new TextDecoder().decode(bytes);
+        const c = JSON.parse(json);
+        if (!c || !Array.isArray(c.q)) return null;
+        return {
+          id: c.i || ('shared-' + Date.now()),
+          ownerId: 'shared-creator',
+          creatorName: c.n || 'Friend',
+          creatorAvatar: c.a || '😎',
+          title: c.t || 'How Well Do You Know Me?',
+          category: c.c || 'friends',
+          description: c.d || '',
+          welcomeMessage: c.w || '',
+          allowRetries: c.r === 1,
+          publicLeaderboard: c.l === 1,
+          timerSeconds: c.tm || 0,
+          randomizeQuestions: c.rq === 1,
+          randomizeOptions: c.ro === 1,
+          status: 'published',
+          questions: c.q.map((item, idx) => ({
+            id: 'sq-' + idx,
+            source: 'custom',
+            text: item.t,
+            options: item.o,
+            correctIndex: item.c
+          }))
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Initialize Firebase safely if config exists
+    async function initCloudStorage() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+          state.db = db;
+          state.auth = auth;
+          state.appId = typeof __app_id !== 'undefined' ? __app_id : 'knowme-social-quiz';
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          onAuthStateChanged(auth, (user) => {
+            if (!user) return;
+            state.user.uid = user.uid;
+            state.cloudReady = true;
+            attachFirestoreListeners(user.uid);
+          });
+        }
+      } catch (err) {
+        console.warn('Running in standalone interactive mode:', err.message);
+      }
+    }
+
+    function attachFirestoreListeners(uid) {
+      if (!state.db || !uid) return;
+      try {
+        const quizzesRef = collection(state.db, 'artifacts', state.appId, 'public', 'data', 'quizzes');
+        onSnapshot(quizzesRef, (snap) => {
+          const map = new Map();
+          state.quizzes.forEach(q => map.set(q.id, q));
+          snap.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (data && data.questions) {
+              if (typeof data.questions === 'string') {
+                try { data.questions = JSON.parse(data.questions); } catch (e) {}
+              }
+              map.set(docSnap.id, { id: docSnap.id, ...data });
+            }
+          });
+          state.quizzes = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          saveLocalCache();
+          updateHeaderCounts();
+          if (['landing', 'dashboard'].includes(state.currentView)) render();
+        }, (err) => console.warn('Quizzes sync notice:', err.message));
+
+        const attemptsRef = collection(state.db, 'artifacts', state.appId, 'public', 'data', 'attempts');
+        onSnapshot(attemptsRef, (snap) => {
+          const map = new Map();
+          state.attempts.forEach(a => map.set(a.id, a));
+          snap.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (typeof data.answers === 'string') {
+              try { data.answers = JSON.parse(data.answers); } catch (e) {}
+            }
+            map.set(docSnap.id, { id: docSnap.id, ...data });
+          });
+          state.attempts = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          saveLocalCache();
+          if (['dashboard', 'leaderboard', 'analytics'].includes(state.currentView)) render();
+        }, (err) => console.warn('Attempts sync notice:', err.message));
+
+        const profileRef = doc(state.db, 'artifacts', state.appId, 'users', uid, 'profile', 'main');
+        getDoc(profileRef).then((docSnap) => {
+          if (docSnap.exists()) {
+            state.user = { ...state.user, ...docSnap.data(), uid };
+            saveLocalCache();
+            updateHeaderCounts();
+          }
+        }).catch(() => {});
+      } catch (e) {
+        console.warn('Firestore listener setup fallback:', e);
+      }
+    }
+
+    async function persistQuiz(quizObj) {
+      const idx = state.quizzes.findIndex(q => q.id === quizObj.id);
+      if (idx >= 0) state.quizzes[idx] = quizObj;
+      else state.quizzes.unshift(quizObj);
+      saveLocalCache();
+      updateHeaderCounts();
+
+      if (state.cloudReady && state.db && state.auth?.currentUser) {
+        try {
+          const ref = doc(state.db, 'artifacts', state.appId, 'public', 'data', 'quizzes', quizObj.id);
+          await setDoc(ref, {
+            ...quizObj,
+            questions: JSON.stringify(quizObj.questions)
+          });
+        } catch (e) {
+          console.warn('Saved locally; cloud sync pending:', e.message);
+        }
+      }
+    }
+
+    async function removeQuizFromStore(quizId) {
+      state.quizzes = state.quizzes.filter(q => q.id !== quizId);
+      saveLocalCache();
+      updateHeaderCounts();
+      if (state.cloudReady && state.db && state.auth?.currentUser) {
+        try {
+          await deleteDoc(doc(state.db, 'artifacts', state.appId, 'public', 'data', 'quizzes', quizId));
+        } catch (e) {}
+      }
+    }
+
+    async function persistAttempt(attemptObj) {
+      state.attempts.unshift(attemptObj);
+      saveLocalCache();
+      if (state.cloudReady && state.db && state.auth?.currentUser) {
+        try {
+          const ref = doc(state.db, 'artifacts', state.appId, 'public', 'data', 'attempts', attemptObj.id);
+          await setDoc(ref, {
+            ...attemptObj,
+            answers: JSON.stringify(attemptObj.answers)
+          });
+        } catch (e) {}
+      }
+    }
+
+    async function persistProfile() {
+      saveLocalCache();
+      updateHeaderCounts();
+      if (state.cloudReady && state.db && state.auth?.currentUser) {
+        try {
+          const ref = doc(state.db, 'artifacts', state.appId, 'users', state.user.uid, 'profile', 'main');
+          await setDoc(ref, state.user);
+        } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITIES, TOASTS, MODALS & HASH ROUTING
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now() + Math.random().toString(36).slice(2, 6);
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-indigo-600 text-white border-indigo-500',
+        warning: 'bg-amber-500 text-slate-950 border-amber-400'
+      };
+      const icons = { success: '✅', error: '⚠️', info: '✨', warning: '💡' };
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border font-bold text-sm fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<span class="text-base">${icons[type] || '✨'}</span><span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function openModal(htmlContent, maxWidthClass = 'max-w-lg') {
+      const backdrop = document.getElementById('modal-backdrop');
+      const content = document.getElementById('modal-content');
+      content.className = `bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl ${maxWidthClass} w-full p-6 shadow-2xl fade-in relative my-8`;
+      content.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      const isDark = html.classList.contains('dark');
+      showToast(isDark ? 'Dark Mode enabled 🌙' : 'Light Mode enabled ☀️', 'info');
+    }
+
+    function updateHeaderCounts() {
+      const countEl = document.getElementById('nav-quiz-count');
+      if (countEl) countEl.textContent = state.quizzes.length;
+      const avatarEl = document.getElementById('nav-avatar');
+      const nameEl = document.getElementById('nav-username');
+      if (avatarEl) avatarEl.textContent = state.user.avatar || '😎';
+      if (nameEl) nameEl.textContent = state.user.name ? state.user.name : 'Set Name';
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Copied to clipboard!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Unable to copy automatically. Please select and copy the link.', 'warning');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getShareUrl(quizId) {
+      const base = window.location.href.split('#')[0];
+      const quiz = state.quizzes.find(q => q.id === quizId);
+      const payload = quiz ? encodeQuizPayload(quiz) : '';
+      return payload ? `${base}#/quiz/${quizId}?d=${payload}` : `${base}#/quiz/${quizId}`;
+    }
+
+    function navigate(view, param = null) {
+      if (state.playSession?.timerInterval) {
+        clearInterval(state.playSession.timerInterval);
+      }
+      state.currentView = view;
+      if (view === 'play' && param) {
+        initPlaySession(param);
+        window.location.hash = `#/quiz/${param}`;
+      } else if (view === 'leaderboard' && param) {
+        state.leaderboardQuizId = param;
+        window.location.hash = `#/leaderboard/${param}`;
+      } else if (view === 'analytics' && param) {
+        state.analyticsQuizId = param;
+        window.location.hash = `#/analytics/${param}`;
+      } else {
+        window.location.hash = `#/${view}`;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    }
+
+    async function handleHashOnLoad() {
+      const rawHash = window.location.hash.replace(/^#\/?/, '');
+      const [pathPart, queryPart] = rawHash.split('?');
+      if (pathPart.startsWith('quiz/')) {
+        const qId = pathPart.split('/')[1];
+        // 1. Check URL self-contained payload first so shared links work instantaneously anywhere
+        if (queryPart) {
+          const params = new URLSearchParams(queryPart);
+          const encoded = params.get('d');
+          if (encoded) {
+            const decodedQuiz = decodeQuizPayload(encoded);
+            if (decodedQuiz) {
+              const existingIdx = state.quizzes.findIndex(q => q.id === decodedQuiz.id);
+              if (existingIdx < 0) state.quizzes.unshift(decodedQuiz);
+              initPlaySession(decodedQuiz.id);
+              state.currentView = 'play';
+              return;
+            }
+          }
+        }
+        // 2. Check local or cloud store by ID
+        if (qId) {
+          let found = state.quizzes.find(q => q.id === qId);
+          if (!found && state.db) {
+            try {
+              const snap = await getDoc(doc(state.db, 'artifacts', state.appId, 'public', 'data', 'quizzes', qId));
+              if (snap.exists()) {
+                const data = snap.data();
+                if (typeof data.questions === 'string') data.questions = JSON.parse(data.questions);
+                found = { id: snap.id, ...data };
+                state.quizzes.unshift(found);
+              }
+            } catch (e) {}
+          }
+          if (found) {
+            initPlaySession(found.id);
+            state.currentView = 'play';
+            return;
+          }
+        }
+      } else if (pathPart.startsWith('leaderboard/')) {
+        const qId = pathPart.split('/')[1];
+        if (qId) {
+          state.leaderboardQuizId = qId;
+          state.currentView = 'leaderboard';
+          return;
+        }
+      }
+      state.currentView = 'landing';
+    }
+
+    // =========================================================================
+    // 4. GEMINI AI QUESTION GENERATOR (WITH SMART FALLBACK)
+    // =========================================================================
+    async function generateAIQuestionsFromPrompt(promptText, categoryId, count = 5) {
+      const cat = CATEGORIES[categoryId] || CATEGORIES.friends;
+      const apiKey = ""; // Runtime-injected environment key
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `You are a playful, witty social quiz writer for "KnowMe!" (a mix of Kahoot & Duolingo).
+Generate ${count} engaging, fun multiple-choice questions written in FIRST PERSON ("I", "my", "me") so a quiz creator can ask others how well they know them.
+Category context: ${cat.name} (${cat.tagline}).
+Rules:
+1. Each question must have 4 fun, distinct, realistic options.
+2. Unless the user explicitly tells you the exact factual answer about themselves in the prompt, set "suggestedCorrectIndex" to -1 so the creator must pick their own true answer! If the user explicitly reveals their answer in the prompt (e.g. "I love sushi"), set "suggestedCorrectIndex" to that option's 0-based index (0-3).`;
+
+      const payload = {
+        contents: [{ parts: [{ text: `User request: "${promptText}". Generate ${count} questions for the ${cat.name} category.` }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                question: { type: "STRING" },
+                options: { type: "ARRAY", items: { type: "STRING" } },
+                suggestedCorrectIndex: { type: "INTEGER" }
+              },
+              required: ["question", "options", "suggestedCorrectIndex"]
+            }
+          }
+        }
+      };
+
+      // Exponential backoff fetch
+      let delay = 1000;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('API unavailable');
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) {
+            const parsed = JSON.parse(rawText);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.map((item, i) => ({
+                id: 'ai-' + Date.now() + '-' + i,
+                source: 'ai',
+                text: item.question,
+                options: (item.options || []).slice(0, 4),
+                correctIndex: (typeof item.suggestedCorrectIndex === 'number' && item.suggestedCorrectIndex >= 0 && item.suggestedCorrectIndex < 4)
+                  ? item.suggestedCorrectIndex
+                  : null
+              }));
+            }
+          }
+        } catch (err) {
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+          }
+        }
+      }
+
+      // Smart Built-in Template Fallback (when offline or no API key)
+      return buildSmartFallbackAIQuestions(promptText, categoryId, count);
+    }
+
+    function buildSmartFallbackAIQuestions(promptText, categoryId, count) {
+      const p = promptText.toLowerCase();
+      const templates = [
+        { text: 'If my life were a movie genre, what would it be?', options: ['Chaotic Comedy', 'Heartwarming Indie Drama', 'Fast-Paced Action Thriller', 'Sci-Fi Fantasy Adventure'] },
+        { text: 'What is my signature move when I enter a party?', options: ['Head straight for the snacks', 'Find the pet and hang out with it', 'Start dancing immediately', 'Stick to the one person I know'] },
+        { text: 'What is something I could talk about for 3 hours straight?', options: ['My favourite movies & music', 'Travel & dream destinations', 'Deep life theories at 2 AM', 'Food & restaurant recommendations'] },
+        { text: 'Which superpower fits my personality best?', options: ['Teleportation (Never late again)', 'Mind Reading', 'Time Freeze for extra naps', 'Talking to animals'] },
+        { text: 'What is my most dramatic reaction to a minor inconvenience?', options: ['Staring at the ceiling in silence', 'Sending a 10-text rant to my bestie', 'Stress-ordering my comfort food', 'Laughing because it’s ridiculous'] },
+        { text: 'If I could master one skill overnight, what would I pick?', options: ['Speaking 5 languages fluently', 'Playing piano or guitar like a pro', 'Michelin-star cooking', 'Martial arts & gymnastics'] },
+        { text: 'What is the #1 thing on my phone’s camera roll?', options: ['Food & coffee aesthetics', 'Memes & weird screenshots', 'Sunset & sky photos', 'Selfies & group pics'] },
+        { text: 'How do I handle a spooky horror movie?', options: ['Covers eyes and peeks through fingers', 'Critiques every bad character decision', 'Laughs the whole way through', 'Refuses to watch it at all'] }
+      ];
+
+      // Tailor slightly based on keywords in prompt
+      if (p.includes('romantic') || p.includes('girlfriend') || p.includes('boyfriend') || p.includes('couple')) {
+        templates.unshift(
+          { text: 'What is my ultimate green flag in a relationship?', options: ['Remembering tiny details I mentioned once', 'Always making me laugh when I’m mad', 'Supporting my wildest dreams', 'Planning dates without being asked'] },
+          { text: 'What song reminds me most of us?', options: ['A slow romantic acoustic song', 'An upbeat road-trip anthem', 'A nostalgic 2000s love song', 'A viral TikTok/Reels track'] }
+        );
+      } else if (p.includes('childhood') || p.includes('sibling') || p.includes('family')) {
+        templates.unshift(
+          { text: 'What was my biggest childhood trouble-maker moment?', options: ['Breaking something & hiding the evidence', 'Staying up past bedtime with a flashlight', 'Sneaking extra sweets before dinner', 'Blaming my sibling/cousin for my mess'] }
+        );
+      }
+
+      const pool = [...templates, ...(RANDOM_QUESTION_BANK[categoryId] || RANDOM_QUESTION_BANK.friends)];
+      const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, count);
+      return shuffled.map((item, idx) => ({
+        id: 'ai-fb-' + Date.now() + '-' + idx,
+        source: 'ai',
+        text: item.text,
+        options: [...item.options],
+        correctIndex: null // Creator must confirm personal answer!
+      }));
+    }
+
+    // =========================================================================
+    // 6. VIEW 1: LANDING PAGE (NO HARDCODED NAMES — INSTANT PERSONALIZED START)
+    // =========================================================================
+    function renderLandingView() {
+      const catCardsHtml = Object.values(CATEGORIES).map(cat => {
+        return `
+          <div class="group bg-white dark:bg-slate-900 rounded-3xl border-2 ${cat.border} p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${cat.gradient} flex items-center justify-center text-3xl shadow-tactile group-hover:scale-110 transition-transform">
+                  ${cat.emoji}
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${cat.badgeBg}">
+                  ${cat.name}
+                </span>
+              </div>
+              <h3 class="font-display font-black text-2xl mb-1">${cat.name}</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mb-4">${cat.tagline}</p>
+              
+              <div class="${cat.softBg} rounded-2xl p-3.5 mb-5 space-y-2">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider ${cat.textAccent}">Sample Prompts:</p>
+                <ul class="text-xs font-semibold text-slate-700 dark:text-slate-300 space-y-1.5">
+                  ${cat.samples.slice(0, 3).map(s => `<li class="flex items-start gap-2"><span>•</span><span>${escapeHtml(s)}</span></li>`).join('')}
+                </ul>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <button onclick="startWithTemplate('${cat.id}', 'random')" class="btn-tactile py-2.5 px-3 rounded-xl bg-gradient-to-r ${cat.gradient} text-white font-extrabold text-xs sm:text-sm shadow-tactile text-center">
+                🎲 Random Qs
+              </button>
+              <button onclick="startWithTemplate('${cat.id}', 'custom')" class="btn-tactile py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-extrabold text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                ✍️ Custom Qs
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const savedQuizzes = state.quizzes.filter(q => q.status === 'published');
+
+      return `
+        <div class="space-y-12 fade-in">
+          <!-- Hero + Instant Quick-Start Card -->
+          <section class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white p-6 sm:p-10 lg:p-14 shadow-2xl">
+            <div class="absolute -top-24 -right-24 w-80 h-80 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-amber-400/20 rounded-full blur-2xl pointer-events-none"></div>
+            
+            <div class="relative z-10 max-w-3xl mx-auto text-center space-y-6">
+              <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-extrabold tracking-wide">
+                <span>🔥 No Sign-Up Required • Create & Share in 60 Seconds</span>
+              </div>
+              
+              <h1 class="font-display font-black text-4xl sm:text-6xl tracking-tight leading-[1.08]">
+                How well do you <span class="underline decoration-amber-300 decoration-wavy underline-offset-8">REALLY</span> know me?
+              </h1>
+              
+              <p class="text-base sm:text-lg text-indigo-100 font-medium max-w-2xl mx-auto leading-relaxed">
+                Enter your name below, pick random questions or write your own, mark your true answers, and get an instant shareable link for WhatsApp, Instagram & friends!
+              </p>
+
+              <!-- Instant Quick-Start Box right on the Landing Page -->
+              <form onsubmit="handleInstantQuickStart(event)" class="bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 rounded-3xl p-4 sm:p-6 shadow-2xl max-w-2xl mx-auto text-left space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">1. Your Name or Nickname *</label>
+                    <input type="text" id="hero-creator-name" required maxlength="30" value="${escapeHtml(state.user.name)}" placeholder="Enter your name..." class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-transparent focus:border-indigo-500 font-extrabold text-sm focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">2. Quiz Category</label>
+                    <select id="hero-category" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-transparent focus:border-indigo-500 font-extrabold text-sm focus:outline-none">
+                      ${Object.values(CATEGORIES).map(c => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <button type="submit" onclick="this.form.dataset.mode='random'" class="btn-tactile w-full py-3.5 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-base shadow-tactile-amber flex items-center justify-center gap-2">
+                    <span>🎲 Start with Random Questions</span>
+                  </button>
+                  <button type="submit" onclick="this.form.dataset.mode='custom'" class="btn-tactile w-full py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-display font-black text-base shadow-tactile-primary flex items-center justify-center gap-2">
+                    <span>✍️ Write My Own Questions</span>
+                  </button>
+                </div>
+              </form>
+
+              <div class="pt-1 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm font-bold text-white/90">
+                <span>⚡ 100% Your Name & Answers</span>
+                <span>•</span>
+                <span>🔗 Instant Shareable Link & QR Code</span>
+                <span>•</span>
+                <span>📸 Downloadable Story Result Cards</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Four Signature Categories -->
+          <section class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Pick Any Category</span>
+                <h2 class="font-display font-black text-3xl sm:text-4xl">Create Your Quiz by Vibe</h2>
+              </div>
+              <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Start with auto-generated category questions or write your own from scratch.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              ${catCardsHtml}
+            </div>
+          </section>
+
+          <!-- User's Created Quizzes (Only shows quizzes actually created by the user/session) -->
+          ${savedQuizzes.length > 0 ? `
+            <section class="space-y-6">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-extrabold uppercase tracking-widest text-pink-600 dark:text-pink-400">Ready to Share</span>
+                  <h2 class="font-display font-black text-2xl sm:text-3xl">Your Published Quizzes</h2>
+                </div>
+                <button onclick="navigate('dashboard')" class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  Open Dashboard →
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${savedQuizzes.slice(0, 6).map(q => {
+                  const cat = CATEGORIES[q.category] || CATEGORIES.friends;
+                  const attemptCount = state.attempts.filter(a => a.quizId === q.id).length;
+                  return `
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                      <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                          <span class="px-3 py-1 rounded-full text-xs font-extrabold ${cat.badgeBg}">${cat.emoji} ${cat.name}</span>
+                          <span class="text-xs font-bold text-slate-400">${q.questions.length} Qs • ${attemptCount} plays</span>
+                        </div>
+                        <div class="flex items-center gap-3 mb-3">
+                          <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl shrink-0">
+                            ${escapeHtml(q.creatorAvatar || '😎')}
+                          </div>
+                          <div>
+                            <h3 class="font-display font-black text-lg leading-snug line-clamp-1">${escapeHtml(q.title)}</h3>
+                            <p class="text-xs font-bold text-slate-500">by ${escapeHtml(q.creatorName)}</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="openShareModal('${q.id}')" class="btn-tactile flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-tactile-primary">
+                          🔗 Share Link
+                        </button>
+                        <button onclick="navigate('play', '${q.id}')" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-extrabold text-xs" title="Play Quiz">
+                          ▶ Play
+                        </button>
+                        <button onclick="navigate('leaderboard', '${q.id}')" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-extrabold text-xs" title="Leaderboard">
+                          🏆
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- How It Works Steps -->
+          <section class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-10">
+            <h2 class="font-display font-black text-2xl sm:text-3xl text-center mb-8">How KnowMe! Works in 3 Steps</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-display font-black flex items-center justify-center text-lg">1</div>
+                <h3 class="font-display font-black text-xl">Enter Your Name & Questions</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Type your name, pick random category questions or write your own, and tap your true personal answer for each one.</p>
+              </div>
+              <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                <div class="w-10 h-10 rounded-xl bg-pink-600 text-white font-display font-black flex items-center justify-center text-lg">2</div>
+                <h3 class="font-display font-black text-xl">Share Your Unique Link</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Copy your personal quiz URL or QR code and drop it on WhatsApp, Instagram, or Snapchat. Friends play without logging in.</p>
+              </div>
+              <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-display font-black flex items-center justify-center text-lg">3</div>
+                <h3 class="font-display font-black text-xl">See Scores & Badges</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Friends get an instant percentage score, funny title, and downloadable Story card while you track everyone’s answers.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    window.handleInstantQuickStart = function(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('hero-creator-name');
+      const catSelect = document.getElementById('hero-category');
+      const mode = e.target.dataset.mode || 'random';
+      const enteredName = (nameInput?.value || '').trim();
+      if (!enteredName) {
+        showToast('Please enter your name first!', 'warning');
+        return;
+      }
+      state.user.name = enteredName;
+      if (!state.user.username) {
+        state.user.username = enteredName.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'creator';
+      }
+      saveLocalCache();
+      startWithTemplate(catSelect?.value || 'friends', mode);
+    };
+
+    window.startWithTemplate = function(categoryId, mode = 'random') {
+      const cat = CATEGORIES[categoryId] || CATEGORIES.friends;
+      const tpl = CATEGORY_TEMPLATES[categoryId] || CATEGORY_TEMPLATES.friends;
+      const creatorName = state.user.name || '';
+
+      if (mode === 'random') {
+        const clonedQs = JSON.parse(JSON.stringify(tpl.questions)).map((q, i) => ({
+          ...q,
+          id: 'q-' + Date.now() + '-' + i,
+          correctIndex: null // Creator selects their own true answer!
+        }));
+        state.builder = {
+          id: 'quiz-' + Date.now(),
+          ownerId: state.user.uid,
+          creatorName: creatorName,
+          creatorAvatar: state.user.avatar || '😎',
+          title: creatorName ? `${creatorName}${tpl.titleSuffix}` : '',
+          category: categoryId,
+          description: tpl.description,
+          welcomeMessage: tpl.welcomeMessage,
+          targetCount: clonedQs.length,
+          difficulty: 'Medium',
+          themeColor: 'indigo',
+          randomizeQuestions: false,
+          randomizeOptions: false,
+          allowRetries: true,
+          publicLeaderboard: true,
+          expiryDate: '',
+          timerSeconds: 0,
+          status: 'published',
+          questions: clonedQs
+        };
+        state.builderTab = 'custom';
+        state.randomCandidates = [];
+        state.aiCandidates = [];
+        navigate('builder');
+        showToast(`Loaded 5 ${cat.name} questions! Pick your true answers & publish.`, 'info');
+      } else {
+        startNewQuiz(categoryId);
+      }
+    };
+
+    // =========================================================================
+    // 7. VIEW 2: PROFILE & AUTH SETTINGS
+    // =========================================================================
+    function renderProfileView() {
+      const avatars = ['😎', '🚀', '💖', '🦄', '🔥', '🦊', '🐼', '👑', '🎮', '🌈', '🧠', '✨'];
+      return `
+        <div class="max-w-2xl mx-auto space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h1 class="font-display font-black text-2xl sm:text-3xl">Creator Profile & Account</h1>
+                <p class="text-sm text-slate-500">Customize how participants see you on your quizzes.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${state.cloudReady ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'}">
+                ${state.cloudReady ? '☁️ Cloud Synced' : '⚡ Instant Session'}
+              </span>
+            </div>
+
+            <form onsubmit="saveProfileForm(event)" class="space-y-5">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Pick Your Creator Avatar</label>
+                <div class="flex flex-wrap gap-2">
+                  ${avatars.map(av => `
+                    <button type="button" onclick="selectProfileAvatar('${av}')" class="w-11 h-11 rounded-2xl text-2xl flex items-center justify-center border-2 transition-all ${state.user.avatar === av ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950 scale-110' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
+                      ${av}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Display Name / Nickname</label>
+                  <input type="text" id="prof-name" required value="${escapeHtml(state.user.name)}" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Username Handle</label>
+                  <input type="text" id="prof-username" required value="${escapeHtml(state.user.username)}" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Email Address</label>
+                <input type="email" id="prof-email" value="${escapeHtml(state.user.email)}" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Short Bio</label>
+                <textarea id="prof-bio" rows="2" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium focus:outline-none focus:border-indigo-500">${escapeHtml(state.user.bio)}</textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <button type="submit" class="btn-tactile px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-tactile-primary">
+                  Save Profile Changes
+                </button>
+                <button type="button" onclick="openAuthSwitchModal()" class="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs text-slate-600 dark:text-slate-300">
+                  Switch Account / Reset Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    window.selectProfileAvatar = function(av) {
+      state.user.avatar = av;
+      render();
+    };
+
+    window.saveProfileForm = async function(e) {
+      e.preventDefault();
+      state.user.name = document.getElementById('prof-name').value.trim() || 'Creator';
+      state.user.username = document.getElementById('prof-username').value.trim().replace(/[^a-zA-Z0-9_]/g, '') || 'creator';
+      state.user.email = document.getElementById('prof-email').value.trim();
+      state.user.bio = document.getElementById('prof-bio').value.trim();
+      state.user.isSignedIn = true;
+      await persistProfile();
+      showToast('Creator profile updated! ✨', 'success');
+    };
+
+    window.openAuthSwitchModal = function() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-black text-2xl">Sign In / Switch Creator</h3>
+            <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">✕</button>
+          </div>
+          <p class="text-sm text-slate-500">Create a new creator identity or log in with email to manage your quizzes.</p>
+          <form onsubmit="handleQuickAuth(event)" class="space-y-3">
+            <input type="text" id="auth-name" placeholder="Your Name (e.g. Jordan)" required class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold" />
+            <input type="email" id="auth-email" placeholder="Email Address" required class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold" />
+            <input type="password" placeholder="Password" required class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold" />
+            <button type="submit" class="btn-tactile w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-extrabold shadow-tactile-primary">
+              Continue to Dashboard
+            </button>
+          </form>
+          <div class="text-center">
+            <button type="button" onclick="closeModal(); showToast('Password reset link sent to your email!', 'info')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+              Forgot password?
+            </button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.handleQuickAuth = async function(e) {
+      e.preventDefault();
+      const name = document.getElementById('auth-name').value.trim();
+      const email = document.getElementById('auth-email').value.trim();
+      state.user.name = name;
+      state.user.email = email;
+      state.user.username = name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Math.floor(Math.random() * 90 + 10);
+      state.user.isSignedIn = true;
+      await persistProfile();
+      closeModal();
+      showToast(`Welcome back, ${name}!`, 'success');
+      navigate('dashboard');
+    };
+
+    // =========================================================================
+    // 8. VIEW 3: CREATOR DASHBOARD & ANALYTICS
+    // =========================================================================
+    function renderDashboardView() {
+      const myQuizzes = state.quizzes;
+      const myQuizIds = new Set(myQuizzes.map(q => q.id));
+      const myAttempts = state.attempts.filter(a => myQuizIds.has(a.quizId));
+
+      const totalQuizzes = myQuizzes.length;
+      const totalAttempts = myAttempts.length;
+      const avgScore = totalAttempts > 0
+        ? Math.round(myAttempts.reduce((acc, a) => acc + a.percentage, 0) / totalAttempts)
+        : 0;
+      const highestScore = totalAttempts > 0
+        ? Math.max(...myAttempts.map(a => a.percentage))
+        : 0;
+
+      const displayCreatorName = state.user.name || 'Your';
+
+      return `
+        <div class="space-y-8 fade-in">
+          <!-- Header Banner -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center text-4xl">
+                ${escapeHtml(state.user.avatar)}
+              </div>
+              <div>
+                <h1 class="font-display font-black text-2xl sm:text-3xl">${state.user.name ? escapeHtml(state.user.name) + "'s" : 'My'} Creator Hub</h1>
+                <p class="text-sm text-slate-500 font-medium">Manage your quizzes, copy share links & view friends' scores</p>
+              </div>
+            </div>
+            <button onclick="startNewQuiz()" class="btn-tactile px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-display font-black text-base shadow-tactile-primary shrink-0">
+              + Create New Quiz
+            </button>
+          </div>
+
+          <!-- KPI Stats Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Total Quizzes</p>
+              <p class="font-display font-black text-3xl sm:text-4xl mt-1 text-indigo-600 dark:text-indigo-400">${totalQuizzes}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Total Attempts</p>
+              <p class="font-display font-black text-3xl sm:text-4xl mt-1 text-pink-600 dark:text-pink-400">${totalAttempts}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Avg Friend Score</p>
+              <p class="font-display font-black text-3xl sm:text-4xl mt-1 text-emerald-600 dark:text-emerald-400">${avgScore}%</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Highest Score</p>
+              <p class="font-display font-black text-3xl sm:text-4xl mt-1 text-amber-500">${highestScore}% 🏆</p>
+            </div>
+          </div>
+
+          <!-- Quizzes List -->
+          <div class="space-y-4">
+            <h2 class="font-display font-black text-2xl">Your Quizzes (${myQuizzes.length})</h2>
+            ${myQuizzes.length === 0 ? `
+              <div class="bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-12 text-center space-y-4">
+                <div class="text-5xl">🎯</div>
+                <h3 class="font-display font-black text-xl">No quizzes created yet!</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto">Create your first quiz in under a minute using custom questions, random prompts, or AI.</p>
+                <button onclick="startNewQuiz()" class="btn-tactile px-6 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold shadow-tactile-primary">Create My First Quiz</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                ${myQuizzes.map(q => {
+                  const cat = CATEGORIES[q.category] || CATEGORIES.friends;
+                  const qAttempts = state.attempts.filter(a => a.quizId === q.id);
+                  const qAvg = qAttempts.length ? Math.round(qAttempts.reduce((s, a) => s + a.percentage, 0) / qAttempts.length) : 0;
+                  const isClosed = q.status === 'closed';
+                  const isDraft = q.status === 'draft';
+                  return `
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
+                      <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                          <span class="px-3 py-1 rounded-full text-xs font-extrabold ${cat.badgeBg}">${cat.emoji} ${cat.name}</span>
+                          <div class="flex items-center gap-1.5">
+                            ${isDraft ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">Draft</span>` : ''}
+                            ${isClosed ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700">Closed</span>` : `<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Active</span>`}
+                          </div>
+                        </div>
+
+                        <h3 class="font-display font-black text-xl mb-1">${escapeHtml(q.title)}</h3>
+                        <p class="text-xs text-slate-500 mb-3">${q.questions.length} Questions • ${qAttempts.length} Attempts • Avg: ${qAvg}%</p>
+                      </div>
+
+                      <!-- Action Buttons Grid -->
+                      <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-extrabold">
+                        <button onclick="openShareModal('${q.id}')" class="py-2 px-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500 flex items-center justify-center gap-1">
+                          <span>🔗 Share</span>
+                        </button>
+                        <button onclick="navigate('play', '${q.id}')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                          ▶ Play
+                        </button>
+                        <button onclick="editQuiz('${q.id}')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                          ✏️ Edit
+                        </button>
+                        <button onclick="navigate('analytics', '${q.id}')" class="py-2 px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100">
+                          📊 Stats
+                        </button>
+                        <button onclick="navigate('leaderboard', '${q.id}')" class="py-2 px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100">
+                          🏆 Ranks
+                        </button>
+                        <button onclick="duplicateQuiz('${q.id}')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                          📋 Clone
+                        </button>
+                        <button onclick="toggleQuizStatus('${q.id}')" class="py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                          ${isClosed ? '🔓 Reopen' : '🔒 Close'}
+                        </button>
+                        <button onclick="confirmDeleteQuiz('${q.id}')" class="py-2 px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 hover:bg-rose-100">
+                          🗑️ Delete
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Recent Participant Submissions -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6">
+            <h2 class="font-display font-black text-xl mb-4">Recent Participant Activity</h2>
+            ${myAttempts.length === 0 ? `
+              <p class="text-sm text-slate-500">No participants have taken your quizzes yet. Share your link to start collecting scores!</p>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-extrabold uppercase text-slate-400">
+                      <th class="pb-3">Participant</th>
+                      <th class="pb-3">Quiz</th>
+                      <th class="pb-3">Relation</th>
+                      <th class="pb-3">Score</th>
+                      <th class="pb-3">Badge</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    ${myAttempts.slice(0, 8).map(att => {
+                      const q = state.quizzes.find(x => x.id === att.quizId);
+                      return `
+                        <tr>
+                          <td class="py-3 font-extrabold">${escapeHtml(att.nickname)}</td>
+                          <td class="py-3 text-slate-500 max-w-[180px] truncate">${escapeHtml(q ? q.title : 'Quiz')}</td>
+                          <td class="py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800">${escapeHtml(att.relationship)}</span></td>
+                          <td class="py-3 font-black text-indigo-600 dark:text-indigo-400">${att.score}/${att.total} (${att.percentage}%)</td>
+                          <td class="py-3 text-xs font-bold">${escapeHtml(att.badges?.[0] || '✨')}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    window.duplicateQuiz = async function(quizId) {
+      const orig = state.quizzes.find(q => q.id === quizId);
+      if (!orig) return;
+      const copy = {
+        ...JSON.parse(JSON.stringify(orig)),
+        id: 'quiz-' + Date.now(),
+        ownerId: state.user.uid,
+        title: orig.title + ' (Copy)',
+        createdAt: Date.now()
+      };
+      await persistQuiz(copy);
+      showToast('Quiz duplicated! 📋', 'success');
+      render();
+    };
+
+    window.toggleQuizStatus = async function(quizId) {
+      const q = state.quizzes.find(x => x.id === quizId);
+      if (!q) return;
+      q.status = q.status === 'closed' ? 'published' : 'closed';
+      await persistQuiz(q);
+      showToast(q.status === 'closed' ? 'Quiz submissions closed 🔒' : 'Quiz reopened for friends! 🔓', 'info');
+      render();
+    };
+
+    window.confirmDeleteQuiz = function(quizId) {
+      openModal(`
+        <div class="space-y-4 text-center">
+          <div class="text-4xl">🗑️</div>
+          <h3 class="font-display font-black text-2xl">Delete This Quiz?</h3>
+          <p class="text-sm text-slate-500">This action cannot be undone. All questions and share links for this quiz will be removed.</p>
+          <div class="flex gap-3 pt-2">
+            <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-extrabold">Cancel</button>
+            <button onclick="executeDeleteQuiz('${quizId}')" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white font-extrabold">Yes, Delete</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.executeDeleteQuiz = async function(quizId) {
+      await removeQuizFromStore(quizId);
+      closeModal();
+      showToast('Quiz deleted.', 'info');
+      render();
+    };
+
+    // =========================================================================
+    // 9. VIEW 4: QUIZ BUILDER (CUSTOM + RANDOM + AI + CUSTOMIZATION + PREVIEW)
+    // =========================================================================
+    window.startNewQuiz = function(category = 'friends') {
+      const creatorName = state.user.name || '';
+      state.builder = {
+        id: 'quiz-' + Date.now(),
+        ownerId: state.user.uid,
+        creatorName: creatorName,
+        creatorAvatar: state.user.avatar || '😎',
+        title: creatorName ? `How Well Do You Know ${creatorName}?` : '',
+        category: category,
+        description: '',
+        welcomeMessage: 'Think you really know me? Prove it! No cheating 😎',
+        targetCount: 10,
+        difficulty: 'Medium',
+        themeColor: 'indigo',
+        randomizeQuestions: false,
+        randomizeOptions: false,
+        allowRetries: true,
+        publicLeaderboard: true,
+        expiryDate: '',
+        timerSeconds: 0,
+        status: 'published',
+        questions: [
+          {
+            id: 'q-' + Date.now(),
+            source: 'custom',
+            text: '',
+            options: ['', '', '', ''],
+            correctIndex: 0
+          }
+        ]
+      };
+      state.builderTab = 'custom';
+      state.randomCandidates = [];
+      state.aiCandidates = [];
+      navigate('builder');
+    };
+
+    window.editQuiz = function(quizId) {
+      const q = state.quizzes.find(x => x.id === quizId);
+      if (!q) return;
+      state.builder = JSON.parse(JSON.stringify(q));
+      if (!state.builder.targetCount) state.builder.targetCount = Math.max(10, state.builder.questions.length);
+      state.builderTab = 'custom';
+      state.randomCandidates = [];
+      state.aiCandidates = [];
+      navigate('builder');
+    };
+
+    function renderBuilderView() {
+      if (!state.builder) startNewQuiz();
+      const b = state.builder;
+      const cat = CATEGORIES[b.category] || CATEGORIES.friends;
+      const validCount = b.questions.filter(q => q.text.trim() && q.options.filter(o => o.trim()).length >= 2 && q.correctIndex !== null && q.correctIndex >= 0).length;
+
+      return `
+        <div class="space-y-6 fade-in">
+          <!-- Top Builder Action Bar -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-16 z-20 shadow-sm">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${cat.badgeBg}">${cat.emoji} ${cat.name}</span>
+                <span class="text-xs font-extrabold text-slate-400">Questions: ${b.questions.length} / ${b.targetCount} target</span>
+              </div>
+              <h1 class="font-display font-black text-xl sm:text-2xl mt-1">
+                ${b.title ? escapeHtml(b.title) : 'Untitled KnowMe! Quiz'}
+              </h1>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openQuizPreviewModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-extrabold text-xs sm:text-sm">
+                👁️ Preview
+              </button>
+              <button onclick="saveBuiltQuiz('draft')" class="px-4 py-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-extrabold text-xs sm:text-sm">
+                💾 Save Draft
+              </button>
+              <button onclick="saveBuiltQuiz('published')" class="btn-tactile px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-tactile-emerald">
+                🚀 Publish & Share
+              </button>
+            </div>
+          </div>
+
+          <!-- Quiz Core Details Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5">Your Name / Nickname *</label>
+                <input type="text" required value="${escapeHtml(b.creatorName)}" oninput="updateBuilderCreatorName(this.value)" placeholder="Enter your name (e.g. Sam)" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-indigo-200 dark:border-indigo-800 font-extrabold focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Quiz Title *</label>
+                <input type="text" value="${escapeHtml(b.title)}" oninput="state.builder.title = this.value" placeholder="e.g., How Well Do You REALLY Know Me?" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Category</label>
+                <select onchange="state.builder.category = this.value; render()" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">
+                  ${Object.values(CATEGORIES).map(c => `<option value="${c.id}" ${b.category === c.id ? 'selected' : ''}>${c.emoji} ${c.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Target Question Count (5–30)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" min="5" max="30" value="${b.targetCount}" onchange="state.builder.targetCount = Math.min(30, Math.max(5, parseInt(this.value)||10)); render()" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold" />
+                  <button type="button" onclick="state.builder.targetCount = 10; render()" class="px-3 py-3 rounded-xl text-xs font-extrabold ${b.targetCount === 10 ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">10</button>
+                  <button type="button" onclick="state.builder.targetCount = 20; render()" class="px-3 py-3 rounded-xl text-xs font-extrabold ${b.targetCount === 20 ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">20</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Difficulty</label>
+                <select onchange="state.builder.difficulty = this.value" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">
+                  ${['Easy', 'Medium', 'Hard', 'Mixed'].map(d => `<option value="${d}" ${b.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Mode Smart Creation Tabs -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-200/70 dark:bg-slate-900 p-1.5 rounded-2xl">
+            <button onclick="state.builderTab='custom'; render()" class="py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all ${state.builderTab === 'custom' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'}">
+              ✍️ Mode 1: Custom (${b.questions.length})
+            </button>
+            <button onclick="state.builderTab='random'; render()" class="py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all ${state.builderTab === 'random' ? 'bg-white dark:bg-slate-800 text-pink-600 dark:text-pink-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'}">
+              🎲 Mode 2: Randomizer
+            </button>
+            <button onclick="state.builderTab='ai'; render()" class="py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all ${state.builderTab === 'ai' ? 'bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'}">
+              🤖 Mode 3: AI Generator
+            </button>
+            <button onclick="state.builderTab='settings'; render()" class="py-3 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all ${state.builderTab === 'settings' ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'}">
+              ⚙️ Customization
+            </button>
+          </div>
+
+          <!-- TAB 1: CUSTOM QUESTION BUILDER -->
+          ${state.builderTab === 'custom' ? `
+            <div class="space-y-4">
+              ${b.questions.map((q, qIdx) => `
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border-2 ${q.correctIndex !== null && q.correctIndex >= 0 ? 'border-slate-200 dark:border-slate-800' : 'border-amber-400'} p-5 sm:p-6 shadow-sm space-y-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-display font-black flex items-center justify-center text-sm">${qIdx + 1}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800 text-slate-500">
+                        ${q.source === 'ai' ? '🤖 AI Added' : q.source === 'random' ? '🎲 Random Added' : '✍️ Custom'}
+                      </span>
+                      ${q.correctIndex === null || q.correctIndex < 0 ? `<span class="text-xs font-extrabold text-amber-600">⚠️ Pick your true answer!</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="moveQuestion(${qIdx}, -1)" ${qIdx === 0 ? 'disabled' : ''} class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30" title="Move Up">↑</button>
+                      <button type="button" onclick="moveQuestion(${qIdx}, 1)" ${qIdx === b.questions.length - 1 ? 'disabled' : ''} class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30" title="Move Down">↓</button>
+                      <button type="button" onclick="deleteBuilderQuestion(${qIdx})" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Delete Question">🗑️</button>
+                    </div>
+                  </div>
+
+                  <input type="text" value="${escapeHtml(q.text)}" oninput="state.builder.questions[${qIdx}].text = this.value" placeholder="Ask something about yourself (e.g., What is my biggest pet peeve?)" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-extrabold text-base focus:outline-none focus:border-indigo-500" />
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${q.options.map((opt, oIdx) => {
+                      const letters = ['A', 'B', 'C', 'D'];
+                      const isCorrect = q.correctIndex === oIdx;
+                      return `
+                        <div class="flex items-center gap-2 p-2 rounded-2xl border-2 transition-all ${isCorrect ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40'}">
+                          <button type="button" onclick="setQuestionCorrect(${qIdx}, ${oIdx})" title="Mark as MY correct answer" class="w-8 h-8 rounded-xl font-display font-black text-xs shrink-0 flex items-center justify-center transition-colors ${isCorrect ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-emerald-200'}">
+                            ${isCorrect ? '✓' : letters[oIdx]}
+                          </button>
+                          <input type="text" value="${escapeHtml(opt)}" oninput="state.builder.questions[${qIdx}].options[${oIdx}] = this.value" placeholder="Option ${letters[oIdx]}" class="flex-1 bg-transparent text-sm font-bold focus:outline-none" />
+                          ${q.options.length > 2 ? `
+                            <button type="button" onclick="removeOption(${qIdx}, ${oIdx})" class="text-slate-400 hover:text-rose-500 px-1.5 text-xs">✕</button>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400 font-semibold">Click a letter button (A–D) to mark your true personal answer.</span>
+                    ${q.options.length < 4 ? `
+                      <button type="button" onclick="addOption(${qIdx})" class="font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline">+ Add Option</button>
+                    ` : ''}
+                  </div>
+                </div>
+              `).join('')}
+
+              <div class="flex flex-wrap gap-3">
+                <button type="button" onclick="addBlankCustomQuestion()" class="btn-tactile flex-1 py-4 rounded-2xl border-2 border-dashed border-indigo-400 dark:border-indigo-700 text-indigo-600 dark:text-indigo-400 font-display font-black text-base hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30">
+                  + Add Another Custom Question
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- TAB 2: RANDOM QUESTION GENERATOR -->
+          ${state.builderTab === 'random' ? `
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h2 class="font-display font-black text-2xl">🎲 Random Question Generator</h2>
+                  <p class="text-sm text-slate-500">Auto-generate ${cat.name} questions, pick your true personal answer, and add them to your quiz!</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="generateRandomBatch(5)" class="btn-tactile px-4 py-2.5 rounded-xl bg-pink-600 text-white font-extrabold text-xs shadow-tactile">Generate 5</button>
+                  <button type="button" onclick="generateRandomBatch(8)" class="btn-tactile px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-xs shadow-tactile">Generate 8</button>
+                </div>
+              </div>
+
+              ${state.randomCandidates.length === 0 ? `
+                <div class="text-center py-10 space-y-3">
+                  <div class="text-5xl">🎲</div>
+                  <p class="font-bold text-slate-500">Click "Generate 5" or "Generate 8" above to get instant ${cat.name} questions!</p>
+                </div>
+              ` : `
+                <div class="space-y-4">
+                  ${state.randomCandidates.map((cand, idx) => `
+                    <div class="p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 space-y-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <input type="text" value="${escapeHtml(cand.text)}" oninput="state.randomCandidates[${idx}].text = this.value" class="flex-1 font-extrabold text-base bg-transparent border-b border-dashed border-slate-300 dark:border-slate-600 pb-1 focus:outline-none" />
+                        <div class="flex gap-1.5 shrink-0">
+                          <button type="button" onclick="regenerateSingleRandom(${idx})" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold hover:bg-slate-200" title="Swap Question">🔄 Swap</button>
+                          <button type="button" onclick="state.randomCandidates.splice(${idx}, 1); render()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-xs font-extrabold">✕</button>
+                        </div>
+                      </div>
+
+                      <p class="text-xs font-extrabold text-amber-600 dark:text-amber-400">Step 1: Select YOUR true answer below (required):</p>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${cand.options.map((opt, oIdx) => `
+                          <button type="button" onclick="state.randomCandidates[${idx}].correctIndex = ${oIdx}; render()" class="p-3 rounded-xl border-2 text-left text-xs font-bold flex items-center gap-2 transition-all ${cand.correctIndex === oIdx ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
+                            <span class="w-6 h-6 rounded-lg flex items-center justify-center font-black ${cand.correctIndex === oIdx ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-700'}">${['A','B','C','D'][oIdx]}</span>
+                            <span class="flex-1">${escapeHtml(opt)}</span>
+                          </button>
+                        `).join('')}
+                      </div>
+
+                      <div class="pt-1 flex justify-end">
+                        <button type="button" onclick="acceptCandidateQuestion('random', ${idx})" class="btn-tactile px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shadow-tactile-emerald">
+                          + Add to My Quiz
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          ` : ''}
+
+          <!-- TAB 3: AI QUESTION GENERATOR -->
+          ${state.builderTab === 'ai' ? `
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-6">
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 text-xs font-extrabold mb-2">
+                  <span>✨ Gemini AI Powered</span>
+                </div>
+                <h2 class="font-display font-black text-2xl">🤖 AI Custom Vibe Generator</h2>
+                <p class="text-sm text-slate-500">Describe the exact style of questions you want. AI generates witty questions & 4 options—then you confirm your personal answer!</p>
+              </div>
+
+              <div class="space-y-3">
+                <textarea id="ai-prompt-input" rows="2" placeholder="e.g., Generate 5 funny and slightly embarrassing questions about my daily habits and personality..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-sm focus:outline-none focus:border-purple-500"></textarea>
+                
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="document.getElementById('ai-prompt-input').value='Generate 5 funny questions about my personality and weird habits'" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-950">😂 Funny Personality</button>
+                  <button type="button" onclick="document.getElementById('ai-prompt-input').value='Create 5 deep, challenging questions that only my best friend would know'" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-950">🔥 Hardcore Bestie Test</button>
+                  <button type="button" onclick="document.getElementById('ai-prompt-input').value='Generate 5 sweet and romantic relationship questions for my partner'" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold hover:bg-purple-100 dark:hover:bg-purple-950">💖 Romantic Partner</button>
+                </div>
+
+                <button type="button" onclick="triggerAIGeneration()" ${state.aiLoading ? 'disabled' : ''} class="btn-tactile px-6 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-display font-black text-sm shadow-tactile flex items-center gap-2">
+                  ${state.aiLoading ? '<span>⏳ Crafting AI Questions...</span>' : '<span>✨ Generate AI Questions</span>'}
+                </button>
+              </div>
+
+              ${state.aiCandidates.length > 0 ? `
+                <div class="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <h3 class="font-display font-black text-lg">AI Suggestions (Confirm Your True Answer to Add):</h3>
+                  ${state.aiCandidates.map((cand, idx) => `
+                    <div class="p-5 rounded-2xl border-2 border-purple-200 dark:border-purple-900/60 bg-purple-50/30 dark:bg-purple-950/10 space-y-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <input type="text" value="${escapeHtml(cand.text)}" oninput="state.aiCandidates[${idx}].text = this.value" class="flex-1 font-extrabold text-base bg-transparent border-b border-dashed border-purple-300 pb-1 focus:outline-none" />
+                        <button type="button" onclick="state.aiCandidates.splice(${idx}, 1); render()" class="px-2.5 py-1 rounded-xl text-rose-500 text-xs font-extrabold">Reject ✕</button>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${cand.options.map((opt, oIdx) => `
+                          <button type="button" onclick="state.aiCandidates[${idx}].correctIndex = ${oIdx}; render()" class="p-3 rounded-xl border-2 text-left text-xs font-bold flex items-center gap-2 transition-all ${cand.correctIndex === oIdx ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'}">
+                            <span class="w-6 h-6 rounded-lg flex items-center justify-center font-black ${cand.correctIndex === oIdx ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-700'}">${['A','B','C','D'][oIdx]}</span>
+                            <span class="flex-1">${escapeHtml(opt)}</span>
+                          </button>
+                        `).join('')}
+                      </div>
+                      <div class="flex justify-end">
+                        <button type="button" onclick="acceptCandidateQuestion('ai', ${idx})" class="btn-tactile px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shadow-tactile-emerald">
+                          ✓ Confirm Answer & Add
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          <!-- TAB 4: QUIZ CUSTOMIZATION -->
+          ${state.builderTab === 'settings' ? `
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+              <h2 class="font-display font-black text-2xl">⚙️ Quiz Rules & Personalization</h2>
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Quiz Description</label>
+                  <textarea rows="2" oninput="state.builder.description = this.value" placeholder="Short teaser shown before starting..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium text-sm">${escapeHtml(b.description || '')}</textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Custom Welcome Message</label>
+                  <textarea rows="2" oninput="state.builder.welcomeMessage = this.value" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium text-sm">${escapeHtml(b.welcomeMessage || '')}</textarea>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Optional Timer Per Quiz</label>
+                  <select onchange="state.builder.timerSeconds = parseInt(this.value)" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-sm">
+                    <option value="0" ${!b.timerSeconds ? 'selected' : ''}>No Time Limit (Relaxed)</option>
+                    <option value="60" ${b.timerSeconds === 60 ? 'selected' : ''}>60 Seconds Speed Run ⚡</option>
+                    <option value="120" ${b.timerSeconds === 120 ? 'selected' : ''}>2 Minutes Challenge</option>
+                    <option value="300" ${b.timerSeconds === 300 ? 'selected' : ''}>5 Minutes</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Optional Expiry Date</label>
+                  <input type="date" value="${escapeHtml(b.expiryDate || '')}" onchange="state.builder.expiryDate = this.value" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-sm" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <label class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                  <span class="font-bold text-sm">🔀 Randomize Question Order</span>
+                  <input type="checkbox" ${b.randomizeQuestions ? 'checked' : ''} onchange="state.builder.randomizeQuestions = this.checked" class="w-5 h-5 accent-indigo-600" />
+                </label>
+                <label class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                  <span class="font-bold text-sm">🎲 Randomize Option Order</span>
+                  <input type="checkbox" ${b.randomizeOptions ? 'checked' : ''} onchange="state.builder.randomizeOptions = this.checked" class="w-5 h-5 accent-indigo-600" />
+                </label>
+                <label class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                  <span class="font-bold text-sm">🔁 Allow Repeated Attempts</span>
+                  <input type="checkbox" ${b.allowRetries !== false ? 'checked' : ''} onchange="state.builder.allowRetries = this.checked" class="w-5 h-5 accent-indigo-600" />
+                </label>
+                <label class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                  <span class="font-bold text-sm">🏆 Public Leaderboard</span>
+                  <input type="checkbox" ${b.publicLeaderboard !== false ? 'checked' : ''} onchange="state.builder.publicLeaderboard = this.checked" class="w-5 h-5 accent-indigo-600" />
+                </label>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // Builder Helper Functions
+    window.updateBuilderCreatorName = function(val) {
+      state.builder.creatorName = val;
+      state.user.name = val.trim();
+      saveLocalCache();
+      updateHeaderCounts();
+    };
+
+    window.addBlankCustomQuestion = function() {
+      state.builder.questions.push({
+        id: 'q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        source: 'custom',
+        text: '',
+        options: ['', '', '', ''],
+        correctIndex: 0
+      });
+      render();
+    };
+
+    window.deleteBuilderQuestion = function(idx) {
+      if (state.builder.questions.length <= 1) {
+        showToast('A quiz needs at least 1 question!', 'warning');
+        return;
+      }
+      state.builder.questions.splice(idx, 1);
+      render();
+    };
+
+    window.moveQuestion = function(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.builder.questions.length) return;
+      const arr = state.builder.questions;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      render();
+    };
+
+    window.setQuestionCorrect = function(qIdx, oIdx) {
+      state.builder.questions[qIdx].correctIndex = oIdx;
+      render();
+    };
+
+    window.addOption = function(qIdx) {
+      if (state.builder.questions[qIdx].options.length < 4) {
+        state.builder.questions[qIdx].options.push('');
+        render();
+      }
+    };
+
+    window.removeOption = function(qIdx, oIdx) {
+      const q = state.builder.questions[qIdx];
+      if (q.options.length <= 2) return;
+      q.options.splice(oIdx, 1);
+      if (q.correctIndex >= q.options.length) q.correctIndex = 0;
+      render();
+    };
+
+    window.generateRandomBatch = function(count) {
+      const bank = RANDOM_QUESTION_BANK[state.builder.category] || RANDOM_QUESTION_BANK.friends;
+      const shuffled = [...bank].sort(() => Math.random() - 0.5).slice(0, count);
+      state.randomCandidates = shuffled.map((item, i) => ({
+        id: 'rand-' + Date.now() + '-' + i,
+        source: 'random',
+        text: item.text,
+        options: [...item.options],
+        correctIndex: null // Must be confirmed by creator!
+      }));
+      showToast(`Generated ${state.randomCandidates.length} ${CATEGORIES[state.builder.category].name} questions!`, 'info');
+      render();
+    };
+
+    window.regenerateSingleRandom = function(idx) {
+      const bank = RANDOM_QUESTION_BANK[state.builder.category] || RANDOM_QUESTION_BANK.friends;
+      const pick = bank[Math.floor(Math.random() * bank.length)];
+      state.randomCandidates[idx] = {
+        id: 'rand-' + Date.now(),
+        source: 'random',
+        text: pick.text,
+        options: [...pick.options],
+        correctIndex: null
+      };
+      render();
+    };
+
+    window.triggerAIGeneration = async function() {
+      const promptInput = document.getElementById('ai-prompt-input');
+      const promptText = promptInput ? promptInput.value.trim() : '';
+      if (!promptText) {
+        showToast('Describe the type of questions you want AI to create!', 'warning');
+        return;
+      }
+      state.aiLoading = true;
+      render();
+      const generated = await generateAIQuestionsFromPrompt(promptText, state.builder.category, 5);
+      state.aiCandidates = generated;
+      state.aiLoading = false;
+      showToast(`AI generated ${generated.length} custom questions! Select your true answers to add.`, 'success');
+      render();
+    };
+
+    window.acceptCandidateQuestion = function(mode, idx) {
+      const list = mode === 'random' ? state.randomCandidates : state.aiCandidates;
+      const item = list[idx];
+      if (!item) return;
+      if (item.correctIndex === null || item.correctIndex < 0) {
+        showToast('Please select YOUR true answer first before adding!', 'warning');
+        return;
+      }
+      // Remove empty initial placeholder if present
+      if (state.builder.questions.length === 1 && !state.builder.questions[0].text.trim()) {
+        state.builder.questions = [];
+      }
+      state.builder.questions.push({ ...item });
+      list.splice(idx, 1);
+      showToast('Question added to your quiz! ✅', 'success');
+      render();
+    };
+
+    window.openQuizPreviewModal = function() {
+      const b = state.builder;
+      openModal(`
+        <div class="space-y-4 max-h-[80vh] overflow-y-auto pr-1">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <span class="text-xs font-extrabold uppercase text-indigo-600">Creator Live Preview</span>
+              <h3 class="font-display font-black text-xl">${escapeHtml(b.title || 'Untitled Quiz')}</h3>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">✕</button>
+          </div>
+          <p class="text-xs text-slate-500">Participants will NOT see the green checkmarks while playing.</p>
+          <div class="space-y-3">
+            ${b.questions.map((q, i) => `
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 space-y-2">
+                <p class="font-extrabold text-sm">${i + 1}. ${escapeHtml(q.text || '(Empty question)')}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                  ${q.options.map((o, oi) => `
+                    <div class="px-3 py-2 rounded-xl border ${q.correctIndex === oi ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 font-extrabold text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700'}">
+                      ${['A','B','C','D'][oi]}. ${escapeHtml(o || '(Empty)')} ${q.correctIndex === oi ? '✓' : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <button onclick="closeModal()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">Back to Editor</button>
+        </div>
+      `, 'max-w-2xl');
+    };
+
+    window.saveBuiltQuiz = async function(status = 'published') {
+      const b = state.builder;
+      if (!b.creatorName || !b.creatorName.trim()) {
+        showToast('Please enter your name or nickname first!', 'warning');
+        return;
+      }
+      state.user.name = b.creatorName.trim();
+      if (!b.title.trim()) {
+        b.title = `How Well Do You Know ${b.creatorName.trim()}?`;
+      }
+      // Clean questions
+      const cleaned = b.questions.map(q => ({
+        ...q,
+        text: q.text.trim(),
+        options: q.options.map(o => o.trim()).filter(o => o.length > 0)
+      })).filter(q => q.text.length > 0 && q.options.length >= 2);
+
+      if (cleaned.length === 0) {
+        showToast('Add at least 1 complete question with 2+ options before saving!', 'error');
+        return;
+      }
+
+      const missingAnswer = cleaned.some(q => q.correctIndex === null || q.correctIndex < 0 || q.correctIndex >= q.options.length);
+      if (missingAnswer) {
+        showToast('Make sure every question has a selected correct answer (tap A–D)!', 'warning');
+        return;
+      }
+
+      const finalQuiz = {
+        ...b,
+        creatorName: b.creatorName.trim(),
+        questions: cleaned,
+        status,
+        createdAt: b.createdAt || Date.now()
+      };
+
+      await persistQuiz(finalQuiz);
+      if (status === 'draft') {
+        showToast('Quiz saved to your drafts! 💾', 'info');
+        navigate('dashboard');
+      } else {
+        showToast('Quiz published! Your shareable link is ready 🚀', 'success');
+        navigate('dashboard');
+        openShareModal(finalQuiz.id);
+      }
+    };
+
+    // =========================================================================
+    // 10. SHARE QUIZ MODAL & QR CODE GENERATOR
+    // =========================================================================
+    window.openShareModal = function(quizId) {
+      const quiz = state.quizzes.find(q => q.id === quizId);
+      if (!quiz) return;
+      const shareUrl = getShareUrl(quiz.id);
+      const shareText = `Think you know me? Prove it! Take my KnowMe quiz "${quiz.title}" and see how much you really know about me! 😎👇`;
+      const encodedText = encodeURIComponent(shareText + ' ' + shareUrl);
+      const encodedUrl = encodeURIComponent(shareUrl);
+
+      openModal(`
+        <div class="space-y-5 text-center">
+          <div class="flex items-center justify-between text-left">
+            <div>
+              <span class="text-xs font-extrabold uppercase text-indigo-600">Challenge Your Circle</span>
+              <h3 class="font-display font-black text-2xl">Share Your Quiz Link</h3>
+            </div>
+            <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">✕</button>
+          </div>
+
+          <!-- Copy URL Box -->
+          <div class="flex items-center gap-2 p-2 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <input type="text" readonly value="${escapeHtml(shareUrl)}" class="flex-1 bg-transparent text-xs font-bold px-2 focus:outline-none text-slate-700 dark:text-slate-200" />
+            <button onclick="copyTextToClipboard('${escapeHtml(shareUrl)}', 'Quiz link copied! 📋')" class="btn-tactile px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-xs shadow-tactile-primary shrink-0">
+              Copy Link
+            </button>
+          </div>
+
+          <!-- Social Share Buttons -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-extrabold">
+            <a href="https://api.whatsapp.com/send?text=${encodedText}" target="_blank" rel="noopener" class="btn-tactile py-3 px-3 rounded-2xl bg-emerald-500 text-white flex flex-col items-center gap-1 shadow-tactile">
+              <span class="text-lg">💬</span>
+              <span>WhatsApp</span>
+            </a>
+            <a href="https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener" class="btn-tactile py-3 px-3 rounded-2xl bg-sky-500 text-white flex flex-col items-center gap-1 shadow-tactile">
+              <span class="text-lg">✈️</span>
+              <span>Telegram</span>
+            </a>
+            <a href="https://twitter.com/intent/tweet?text=${encodedText}" target="_blank" rel="noopener" class="btn-tactile py-3 px-3 rounded-2xl bg-slate-900 dark:bg-slate-700 text-white flex flex-col items-center gap-1 shadow-tactile">
+              <span class="text-lg">𝕏</span>
+              <span>Post / X</span>
+            </a>
+            <button onclick="copyTextToClipboard('${escapeHtml(shareText + ' ' + shareUrl)}', 'Instagram Story caption & link copied! 📸')" class="btn-tactile py-3 px-3 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex flex-col items-center gap-1 shadow-tactile">
+              <span class="text-lg">📸</span>
+              <span>IG Story</span>
+            </button>
+          </div>
+
+          <!-- QR Code Box -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-3">
+            <canvas id="quiz-qr-canvas" class="rounded-xl bg-white p-2 shadow-sm"></canvas>
+            <button onclick="downloadQRCode('${escapeHtml(quiz.title)}')" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline">
+              ⬇️ Download Scannable QR Code (PNG)
+            </button>
+          </div>
+        </div>
+      `);
+
+      // Render QR using QRious
+      setTimeout(() => {
+        const qrCanvas = document.getElementById('quiz-qr-canvas');
+        if (qrCanvas && window.QRious) {
+          new QRious({
+            element: qrCanvas,
+            value: shareUrl,
+            size: 160,
+            level: 'H'
+          });
+        }
+      }, 40);
+    };
+
+    window.downloadQRCode = function(title) {
+      const canvas = document.getElementById('quiz-qr-canvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `KnowMe-QR-${title.replace(/[^a-z0-9]/gi, '_')}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('QR Code downloaded! 📲', 'success');
+    };
+
+    // =========================================================================
+    // 11. VIEW 5: PARTICIPANT QUIZ PLAYER (NO LOGIN REQUIRED)
+    // =========================================================================
+    function initPlaySession(quizId) {
+      const quiz = state.quizzes.find(q => q.id === quizId) || state.quizzes[0];
+      if (!quiz) return;
+
+      // Clone questions & optionally randomize order/options per creator settings
+      let playQuestions = JSON.parse(JSON.stringify(quiz.questions));
+      if (quiz.randomizeQuestions) {
+        playQuestions = playQuestions.sort(() => Math.random() - 0.5);
+      }
+      if (quiz.randomizeOptions) {
+        playQuestions = playQuestions.map(q => {
+          const correctText = q.options[q.correctIndex];
+          const shuffledOpts = [...q.options].sort(() => Math.random() - 0.5);
+          return {
+            ...q,
+            options: shuffledOpts,
+            correctIndex: shuffledOpts.indexOf(correctText)
+          };
+        });
+      }
+
+      state.playSession = {
+        quiz: { ...quiz, questions: playQuestions },
+        step: 'intro', // 'intro' | 'questions'
+        nickname: '',
+        relationship: 'Friend',
+        currentIdx: 0,
+        selectedAnswers: {},
+        timeLeft: quiz.timerSeconds || 0,
+        timerInterval: null
+      };
+    }
+
+    function renderPlayView() {
+      if (!state.playSession) initPlaySession(state.quizzes[0]?.id);
+      const ps = state.playSession;
+      const quiz = ps.quiz;
+      const cat = CATEGORIES[quiz.category] || CATEGORIES.friends;
+
+      // Check if closed or expired
+      const isExpired = quiz.expiryDate && new Date(quiz.expiryDate) < new Date();
+      if (quiz.status === 'closed' || isExpired) {
+        return `
+          <div class="max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-4 fade-in">
+            <div class="text-5xl">🔒</div>
+            <h1 class="font-display font-black text-2xl">This Quiz is Closed</h1>
+            <p class="text-sm text-slate-500">${escapeHtml(quiz.creatorName)} has paused new submissions for this quiz.</p>
+            <button onclick="navigate('leaderboard', '${quiz.id}')" class="btn-tactile px-6 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-tactile-primary">
+              View Public Leaderboard 🏆
+            </button>
+          </div>
+        `;
+      }
+
+      // STEP 1: PARTICIPANT WELCOME & NICKNAME SCREEN
+      if (ps.step === 'intro') {
+        const relationships = ['Family', 'Partner', 'Best Friend', 'Friend', 'Colleague', 'Stranger', 'Other'];
+        return `
+          <div class="max-w-xl mx-auto fade-in">
+            <div class="bg-white dark:bg-slate-900 rounded-[2rem] border-2 ${cat.border} overflow-hidden shadow-xl">
+              <!-- Gradient Header -->
+              <div class="bg-gradient-to-r ${cat.gradient} p-8 text-white text-center space-y-3">
+                <div class="w-20 h-20 rounded-3xl bg-white/20 backdrop-blur-md mx-auto flex items-center justify-center text-5xl shadow-lg animate-float">
+                  ${escapeHtml(quiz.creatorAvatar || '😎')}
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full bg-black/20 text-xs font-extrabold uppercase tracking-wider">
+                  ${cat.emoji} ${cat.name} Challenge • ${quiz.questions.length} Questions
+                </span>
+                <h1 class="font-display font-black text-2xl sm:text-3xl leading-tight">${escapeHtml(quiz.title)}</h1>
+                <p class="text-sm font-bold text-white/90">Created by ${escapeHtml(quiz.creatorName)}</p>
+              </div>
+
+              <!-- Entry Form -->
+              <form onsubmit="beginQuizQuestions(event)" class="p-6 sm:p-8 space-y-5">
+                ${quiz.welcomeMessage ? `
+                  <div class="p-4 rounded-2xl ${cat.softBg} border ${cat.border} text-center">
+                    <p class="text-sm font-bold ${cat.textAccent}">"${escapeHtml(quiz.welcomeMessage)}"</p>
+                  </div>
+                ` : ''}
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Your Name or Nickname *</label>
+                  <input type="text" id="part-nickname" required maxlength="28" placeholder="Enter your nickname (e.g., Bestie Sam)" value="${escapeHtml(ps.nickname)}" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 font-extrabold text-base focus:outline-none focus:border-indigo-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">How do you know ${escapeHtml(quiz.creatorName)}?</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${relationships.map(rel => `
+                      <button type="button" onclick="state.playSession.relationship = '${rel}'; render()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition-all ${ps.relationship === rel ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'}">
+                        ${rel}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-tactile w-full py-4 rounded-2xl bg-gradient-to-r ${cat.gradient} text-white font-display font-black text-lg shadow-tactile-lg">
+                  Start Quiz 🚀
+                </button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      // STEP 2: ACTIVE QUESTION INTERFACE (ONE QUESTION AT A TIME)
+      const q = quiz.questions[ps.currentIdx];
+      const total = quiz.questions.length;
+      const progressPct = Math.round(((ps.currentIdx + 1) / total) * 100);
+      const selectedOpt = ps.selectedAnswers[ps.currentIdx];
+      const optionStyles = [
+        { letter: 'A', active: 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100', badge: 'bg-rose-500 text-white' },
+        { letter: 'B', active: 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100', badge: 'bg-blue-500 text-white' },
+        { letter: 'C', active: 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100', badge: 'bg-amber-500 text-white' },
+        { letter: 'D', active: 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100', badge: 'bg-emerald-500 text-white' }
+      ];
+
+      return `
+        <div class="max-w-2xl mx-auto space-y-6 fade-in">
+          <!-- Progress Header -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between text-xs font-extrabold">
+              <span class="text-indigo-600 dark:text-indigo-400">Question ${ps.currentIdx + 1} of ${total}</span>
+              <div class="flex items-center gap-3">
+                ${quiz.timerSeconds > 0 ? `<span id="play-timer-display" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-black">⏱️ ${ps.timeLeft}s</span>` : ''}
+                <span class="text-slate-400">Playing as ${escapeHtml(ps.nickname)}</span>
+              </div>
+            </div>
+            <!-- Duolingo-style Chunky Progress Bar -->
+            <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r ${cat.gradient} rounded-full transition-all duration-300" style="width: ${progressPct}%"></div>
+            </div>
+          </div>
+
+          <!-- Question Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-lg space-y-6">
+            <h2 class="font-display font-black text-2xl sm:text-3xl leading-snug">
+              ${escapeHtml(q.text)}
+            </h2>
+
+            <!-- Tactile Option Buttons -->
+            <div class="grid grid-cols-1 gap-3.5">
+              ${q.options.map((opt, idx) => {
+                const st = optionStyles[idx] || optionStyles[0];
+                const isSelected = selectedOpt === idx;
+                return `
+                  <button type="button" onclick="selectParticipantOption(${idx})" class="btn-tactile w-full p-4 rounded-2xl border-2 text-left flex items-center gap-4 transition-all ${isSelected ? st.active + ' shadow-tactile scale-[1.01]' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-400 bg-slate-50/50 dark:bg-slate-800/40'}">
+                    <span class="w-10 h-10 rounded-xl font-display font-black text-base flex items-center justify-center shrink-0 ${isSelected ? st.badge : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">
+                      ${st.letter}
+                    </span>
+                    <span class="font-extrabold text-base sm:text-lg flex-1">${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Navigation Footer -->
+            <div class="flex items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" onclick="prevQuestion()" ${ps.currentIdx === 0 ? 'disabled' : ''} class="px-5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-extrabold text-sm disabled:opacity-40">
+                ← Previous
+              </button>
+
+              ${ps.currentIdx < total - 1 ? `
+                <button type="button" onclick="nextQuestion()" class="btn-tactile px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-tactile-primary">
+                  Next Question →
+                </button>
+              ` : `
+                <button type="button" onclick="submitParticipantQuiz()" class="btn-tactile px-7 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-black text-base shadow-tactile-emerald">
+                  Submit Quiz 🎉
+                </button>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.beginQuizQuestions = function(e) {
+      e.preventDefault();
+      const nick = document.getElementById('part-nickname').value.trim();
+      if (!nick) return;
+      state.playSession.nickname = nick;
+      state.playSession.step = 'questions';
+
+      if (state.playSession.quiz.timerSeconds > 0) {
+        state.playSession.timerInterval = setInterval(() => {
+          state.playSession.timeLeft--;
+          const el = document.getElementById('play-timer-display');
+          if (el) el.textContent = `⏱️ ${state.playSession.timeLeft}s`;
+          if (state.playSession.timeLeft <= 0) {
+            clearInterval(state.playSession.timerInterval);
+            showToast("Time's up! Submitting your answers...", 'warning');
+            submitParticipantQuiz(true);
+          }
+        }, 1000);
+      }
+      render();
+    };
+
+    window.selectParticipantOption = function(optIdx) {
+      state.playSession.selectedAnswers[state.playSession.currentIdx] = optIdx;
+      render();
+    };
+
+    window.prevQuestion = function() {
+      if (state.playSession.currentIdx > 0) {
+        state.playSession.currentIdx--;
+        render();
+      }
+    };
+
+    window.nextQuestion = function() {
+      if (state.playSession.selectedAnswers[state.playSession.currentIdx] === undefined) {
+        showToast('Pick an option before moving to the next question!', 'warning');
+        return;
+      }
+      state.playSession.currentIdx++;
+      render();
+    };
+
+    window.submitParticipantQuiz = async function(force = false) {
+      const ps = state.playSession;
+      if (!force && ps.selectedAnswers[ps.currentIdx] === undefined) {
+        showToast('Pick an answer for this final question first!', 'warning');
+        return;
+      }
+      if (ps.timerInterval) clearInterval(ps.timerInterval);
+
+      const result = evaluateQuizResult(ps.quiz, ps.selectedAnswers, ps.nickname, ps.relationship);
+      state.lastAttempt = result;
+      await persistAttempt(result);
+
+      state.currentView = 'results';
+      render();
+
+      // Trigger celebratory confetti for >= 70%
+      if (result.percentage >= 70 && window.confetti) {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+    };
+
+    // =========================================================================
+    // 12. VIEW 6: RESULTS PAGE & DOWNLOADABLE SHARE CARD
+    // =========================================================================
+    function renderResultsView() {
+      const res = state.lastAttempt;
+      if (!res) return renderLandingView();
+      const quiz = state.quizzes.find(q => q.id === res.quizId) || state.playSession?.quiz;
+      const cat = CATEGORIES[quiz?.category] || CATEGORIES.friends;
+
+      // Render canvas after DOM paints
+      setTimeout(() => {
+        const canvas = document.getElementById('result-share-canvas');
+        if (canvas) renderShareCardCanvas(canvas, res, quiz);
+      }, 60);
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-8 fade-in">
+          <!-- Main Score Celebration Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 p-6 sm:p-10 shadow-xl text-center space-y-6">
+            <span class="inline-block px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider ${cat.badgeBg}">
+              ${escapeHtml(res.nickname)} • ${escapeHtml(res.relationship)}
+            </span>
+
+            <!-- Circular Score Gauge -->
+            <div class="relative w-40 h-40 mx-auto flex items-center justify-center rounded-full bg-gradient-to-tr ${cat.gradient} p-2 shadow-xl">
+              <div class="w-full h-full rounded-full bg-white dark:bg-slate-900 flex flex-col items-center justify-center">
+                <span class="font-display font-black text-4xl sm:text-5xl bg-gradient-to-r ${cat.gradient} bg-clip-text text-transparent">${res.percentage}%</span>
+                <span class="text-xs font-extrabold text-slate-400 mt-0.5">${res.score} / ${res.total} Correct</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 max-w-xl mx-auto">
+              <h1 class="font-display font-black text-2xl sm:text-4xl">${escapeHtml(res.tierMessage)}</h1>
+              <p class="text-sm text-slate-500 font-medium">
+                You scored <strong>${res.score} out of ${res.total}</strong> on <strong>${escapeHtml(quiz?.creatorName || 'Creator')}</strong>'s quiz!
+              </p>
+            </div>
+
+            <!-- Unlocked Achievements -->
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              ${res.badges.map(b => `
+                <span class="px-4 py-2 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 font-display font-black text-sm">
+                  🏅 ${escapeHtml(b)}
+                </span>
+              `).join('')}
+            </div>
+
+            <!-- Primary CTA Row -->
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button onclick="downloadResultCardPNG()" class="btn-tactile px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-tactile-primary">
+                📸 Download Score Card (PNG)
+              </button>
+              <button onclick="openShareModal('${quiz?.id}')" class="btn-tactile px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-tactile-emerald">
+                🚀 Challenge Someone Else
+              </button>
+              <button onclick="navigate('leaderboard', '${quiz?.id}')" class="px-5 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-extrabold text-sm">
+                🏆 Leaderboard
+              </button>
+              ${quiz?.allowRetries !== false ? `
+                <button onclick="navigate('play', '${quiz?.id}')" class="px-5 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-extrabold text-sm">
+                  🔁 Retry
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Two-Column: Shareable Story Card Preview + Answer Breakdown -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Story Result Card Preview -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 text-center">
+              <h2 class="font-display font-black text-lg">Instagram / WhatsApp Story Card</h2>
+              <canvas id="result-share-canvas" class="w-full max-w-[280px] mx-auto rounded-2xl shadow-lg border border-slate-200 dark:border-slate-700"></canvas>
+              <button onclick="downloadResultCardPNG()" class="btn-tactile w-full py-3 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white font-extrabold text-xs">
+                ⬇️ Save Image to Share
+              </button>
+            </div>
+
+            <!-- Question-by-Question Breakdown -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+              <h2 class="font-display font-black text-xl">Answer Reveal & Breakdown</h2>
+              <div class="space-y-3">
+                ${res.breakdown.map((item, idx) => `
+                  <div class="p-4 rounded-2xl border-2 ${item.isCorrect ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20'} space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <p class="font-extrabold text-sm">${idx + 1}. ${escapeHtml(item.question)}</p>
+                      <span class="text-base shrink-0">${item.isCorrect ? '✅' : '❌'}</span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      Your pick: <span class="font-extrabold ${item.isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${item.pickedIndex >= 0 ? escapeHtml(item.options[item.pickedIndex]) : 'No answer'}</span>
+                    </p>
+                    ${!item.isCorrect ? `
+                      <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        True answer: <span class="font-extrabold">${escapeHtml(item.options[item.correctIndex])}</span>
+                      </p>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. VIEW 7: PUBLIC QUIZ LEADERBOARD
+    // =========================================================================
+    function renderLeaderboardView() {
+      const quizId = state.leaderboardQuizId || state.quizzes[0]?.id;
+      const quiz = state.quizzes.find(q => q.id === quizId) || state.quizzes[0];
+      if (!quiz) return renderLandingView();
+
+      const ranked = state.attempts
+        .filter(a => a.quizId === quiz.id)
+        .sort((a, b) => b.score - a.score || a.timestamp - b.timestamp);
+
+      const getRankLabel = (rankIdx) => {
+        if (rankIdx === 0) return { medal: '🥇', title: 'Ultimate Mind Reader 🧠', color: 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/20' };
+        if (rankIdx === 1) return { medal: '🥈', title: 'Almost a Mind Reader 😎', color: 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40' };
+        if (rankIdx === 2) return { medal: '🥉', title: 'Knows Me Pretty Well ❤️', color: 'border-orange-300 dark:border-orange-800/60 bg-orange-50/40 dark:bg-orange-950/20' };
+        return { medal: `#${rankIdx + 1}`, title: 'Still Learning 😂', color: 'border-slate-200 dark:border-slate-800' };
+      };
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-6 fade-in">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-500">🏆 Hall of Fame</span>
+              <h1 class="font-display font-black text-2xl sm:text-3xl">${escapeHtml(quiz.title)}</h1>
+              <p class="text-xs text-slate-500 font-bold">Created by ${escapeHtml(quiz.creatorName)} • ${ranked.length} Total Players</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="navigate('play', '${quiz.id}')" class="btn-tactile px-5 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs shadow-tactile-primary">Play Quiz ▶</button>
+              <button onclick="openShareModal('${quiz.id}')" class="px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 font-extrabold text-xs">🔗 Share</button>
+            </div>
+          </div>
+
+          ${quiz.publicLeaderboard === false ? `
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center border border-slate-200 dark:border-slate-800">
+              <p class="font-bold text-slate-500">The creator has set this leaderboard to private.</p>
+            </div>
+          ` : ranked.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="text-4xl">👑</div>
+              <h3 class="font-display font-black text-xl">Be the #1 Mind Reader!</h3>
+              <p class="text-sm text-slate-500">No scores recorded yet. Take the quiz now to claim the top spot.</p>
+              <button onclick="navigate('play', '${quiz.id}')" class="btn-tactile px-6 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">Take Quiz Now</button>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${ranked.map((entry, idx) => {
+                const rank = getRankLabel(idx);
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 ${rank.color} p-4 sm:p-5 flex items-center justify-between gap-4 shadow-sm">
+                    <div class="flex items-center gap-3.5">
+                      <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 font-display font-black text-lg flex items-center justify-center shrink-0">
+                        ${rank.medal}
+                      </div>
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <h3 class="font-display font-black text-lg">${escapeHtml(entry.nickname)}</h3>
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">${escapeHtml(entry.relationship)}</span>
+                        </div>
+                        <p class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${rank.title}</p>
+                      </div>
+                    </div>
+
+                    <div class="text-right">
+                      <p class="font-display font-black text-2xl">${entry.percentage}%</p>
+                      <p class="text-xs font-bold text-slate-400">${entry.score}/${entry.total} pts</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 14. VIEW 8: DETAILED CREATOR QUIZ ANALYTICS
+    // =========================================================================
+    function renderAnalyticsView() {
+      const quizId = state.analyticsQuizId || state.quizzes[0]?.id;
+      const quiz = state.quizzes.find(q => q.id === quizId) || state.quizzes[0];
+      if (!quiz) return renderDashboardView();
+
+      const attempts = state.attempts.filter(a => a.quizId === quiz.id);
+      const avg = attempts.length ? Math.round(attempts.reduce((s, a) => s + a.percentage, 0) / attempts.length) : 0;
+      const high = attempts.length ? Math.max(...attempts.map(a => a.percentage)) : 0;
+      const low = attempts.length ? Math.min(...attempts.map(a => a.percentage)) : 0;
+
+      // Per-question accuracy calculation
+      const qStats = quiz.questions.map((q, qIdx) => {
+        let right = 0;
+        attempts.forEach(a => {
+          if (a.answers && a.answers[qIdx] === q.correctIndex) right++;
+        });
+        const acc = attempts.length ? Math.round((right / attempts.length) * 100) : 0;
+        return { text: q.text, correctAnswer: q.options[q.correctIndex], acc, right };
+      });
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800">
+            <div>
+              <button onclick="navigate('dashboard')" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline mb-1">← Back to Dashboard</button>
+              <h1 class="font-display font-black text-2xl sm:text-3xl">Analytics: ${escapeHtml(quiz.title)}</h1>
+            </div>
+            <button onclick="openShareModal('${quiz.id}')" class="btn-tactile px-5 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs shadow-tactile-primary">🔗 Share Quiz</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold text-slate-400 uppercase">Attempts</p>
+              <p class="font-display font-black text-3xl mt-1">${attempts.length}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold text-slate-400 uppercase">Average</p>
+              <p class="font-display font-black text-3xl mt-1 text-indigo-600">${avg}%</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold text-slate-400 uppercase">Highest</p>
+              <p class="font-display font-black text-3xl mt-1 text-emerald-600">${high}%</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800">
+              <p class="text-xs font-extrabold text-slate-400 uppercase">Lowest</p>
+              <p class="font-display font-black text-3xl mt-1 text-rose-500">${low}%</p>
+            </div>
+          </div>
+
+          <!-- Per-Question Accuracy Breakdown -->
+          <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+            <h2 class="font-display font-black text-xl">Question Difficulty & Answer Key (Creator Only)</h2>
+            <div class="space-y-3">
+              ${qStats.map((qs, idx) => `
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="font-extrabold text-sm">${idx + 1}. ${escapeHtml(qs.text)}</p>
+                    <span class="text-xs font-black px-2.5 py-1 rounded-full ${qs.acc >= 60 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${qs.acc}% got it right</span>
+                  </div>
+                  <p class="text-xs text-slate-500">Your Answer Key: <strong class="text-emerald-600 dark:text-emerald-400">${escapeHtml(qs.correctAnswer)}</strong></p>
+                  <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-indigo-600 rounded-full" style="width: ${qs.acc}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 15. LEGAL / PRIVACY & TERMS MODAL
+    // =========================================================================
+    window.showLegalModal = function(type) {
+      const isPrivacy = type === 'privacy';
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-black text-2xl">${isPrivacy ? 'Privacy Policy' : 'Terms of Use'}</h3>
+            <button onclick="closeModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">✕</button>
+          </div>
+          <div class="text-sm text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed">
+            ${isPrivacy ? `
+              <p><strong>Minimal Data Collection:</strong> KnowMe! collects only the display name/nickname and quiz responses you voluntarily enter to compute scores and leaderboards.</p>
+              <p><strong>Creator Control:</strong> Creators can delete their quizzes, close submissions, or toggle public leaderboards at any time.</p>
+            ` : `
+              <p><strong>Playful Social Fun:</strong> KnowMe! is built for lighthearted entertainment among family, partners, friends, and online communities.</p>
+              <p><strong>Respectful Content:</strong> Please keep quiz questions respectful, safe, and free from harassment or sensitive personal data.</p>
+            `}
+          </div>
+          <button onclick="closeModal()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">Got It</button>
+        </div>
+      `);
+    };
+
+    // =========================================================================
+    // 16. MAIN RENDER ROUTER & BOOTSTRAP
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app-root');
+      if (!root) return;
+      updateHeaderCounts();
+
+      switch (state.currentView) {
+        case 'profile':
+          root.innerHTML = renderProfileView();
+          break;
+        case 'dashboard':
+          root.innerHTML = renderDashboardView();
+          break;
+        case 'builder':
+          root.innerHTML = renderBuilderView();
+          break;
+        case 'play':
+          root.innerHTML = renderPlayView();
+          break;
+        case 'results':
+          root.innerHTML = renderResultsView();
+          break;
+        case 'leaderboard':
+          root.innerHTML = renderLeaderboardView();
+          break;
+        case 'analytics':
+          root.innerHTML = renderAnalyticsView();
+          break;
+        case 'landing':
+        default:
+          root.innerHTML = renderLandingView();
+          break;
+      }
+    }
+
+    // Expose global handlers for inline HTML attributes
+    window.state = state;
+    window.navigate = navigate;
+    window.toggleTheme = toggleTheme;
+    window.render = render;
+    window.copyTextToClipboard = copyTextToClipboard;
+    window.closeModal = closeModal;
+
+    // Initialize on load
+    loadLocalCache();
+    window.addEventListener('hashchange', async () => {
+      await handleHashOnLoad();
+      render();
+    });
+
+    (async () => {
+      await handleHashOnLoad();
+      render();
+      initCloudStorage();
+    })();
+  </script>
+</body>
+</html>
